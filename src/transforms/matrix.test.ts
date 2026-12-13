@@ -193,6 +193,59 @@ const list = fc.array(transformFunction, { minLength: 1, maxLength: 4 });
 const size = (matrix: SvgMatrix): number =>
   Math.max(1, ...Object.values(matrix).map(Math.abs));
 
+/**
+ * A transform function with its numbers rounded to 32-bit floats, as some
+ * browsers keep them.
+ *
+ * @example
+ * ```ts
+ * toFloat32({ type: "rotate", angle: -719.9 });
+ * // { type: "rotate", angle: -719.9000244140625 }
+ * ```
+ */
+const toFloat32 = (fn: SvgTransformFunction): SvgTransformFunction =>
+  Object.fromEntries(
+    Object.entries(fn).map(([key, value]) => [
+      key,
+      typeof value === "number" ? Math.fround(value) : value,
+    ]),
+  ) as unknown as SvgTransformFunction;
+
+/**
+ * The product of the matrices of transform functions with every value made
+ * absolute, which bounds the rounding error of computing the product in
+ * floats. A rotation about a center counts as a translation to the center,
+ * the rotation and a translation back, as browsers compose it.
+ *
+ * @example
+ * ```ts
+ * absoluteProduct(parseTransform("rotate(90 10 0)")!);
+ * // { a: 0, b: 1, c: 1, d: 0, e: 10, f: 10 }
+ * ```
+ */
+function absoluteProduct(functions: SvgTransformFunction[]): SvgMatrix {
+  const absolute = (matrix: SvgMatrix): SvgMatrix => ({
+    a: Math.abs(matrix.a),
+    b: Math.abs(matrix.b),
+    c: Math.abs(matrix.c),
+    d: Math.abs(matrix.d),
+    e: Math.abs(matrix.e),
+    f: Math.abs(matrix.f),
+  });
+  const steps = functions.flatMap((fn): SvgMatrix[] =>
+    fn.type === "rotate" && fn.cx !== undefined
+      ? [
+          m(1, 0, 0, 1, fn.cx, fn.cy ?? 0),
+          getTransformMatrix([{ type: "rotate", angle: fn.angle }]),
+          m(1, 0, 0, 1, -fn.cx, -(fn.cy ?? 0)),
+        ]
+      : [getTransformMatrix([fn])],
+  );
+  return steps
+    .map(absolute)
+    .reduce((product, step) => multiplyMatrix(product, step));
+}
+
 describe("getTransformMatrix with random lists", () => {
   test("maps a point as the functions do one by one", () => {
     const point = { x: 3.25, y: -7.5 };
@@ -281,7 +334,25 @@ describe.skipIf(document === undefined)(
                 )
                 .map(Math.abs),
             );
-            const tolerance = 1e-4 * Math.max(size(actual), largest);
+            // WebKit also keeps the arguments in 32-bit floats, and the
+            // error of an angle grows with the center of the rotation and
+            // with the matrices before it: in matrix(-0.15 782.27 772.49
+            // 999.97 -337.67 -999.89) rotate(-719.9 -627.48 0.16), e is off
+            // by 0.21. The matrix of the rounded arguments shows that error.
+            const rounded = getTransformMatrix(functions.map(toFloat32));
+            const drift = Math.max(
+              ...(["a", "b", "c", "d", "e", "f"] as const).map((key) =>
+                Math.abs(rounded[key] - actual[key]),
+              ),
+            );
+            // Firefox multiplies the matrices in 32-bit floats, and the
+            // rounding of a product is bounded by the product of the
+            // absolute values: translate(-999.86 999.97) matrix(-381.07
+            // 248.08 -977.23 746.64 -72.72 476.44) skewY(44.6) rotate(-0.4
+            // 999.84 986.53) is off by 0.2 in e.
+            const rounding = 4 * 2 ** -24 * size(absoluteProduct(functions));
+            const tolerance =
+              1e-4 * Math.max(size(actual), largest) + 4 * drift + rounding;
             for (const key of ["a", "b", "c", "d", "e", "f"] as const) {
               expect(
                 Math.abs(actual[key] - expected[key]),
@@ -289,7 +360,9 @@ describe.skipIf(document === undefined)(
               ).toBeLessThan(tolerance);
             }
           }),
-          { numRuns: 500 },
+          // Shrinking in a browser is slow and can lead to a different
+          // failure, so the list that failed first is reported as it is.
+          { numRuns: 500, endOnFailure: true },
         );
       } finally {
         svg.remove();
