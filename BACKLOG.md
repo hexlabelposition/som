@@ -103,6 +103,7 @@ Make documents and path data smaller without changing how they render.
 - [ ] **B64** Decide which passes exist, what counts as safe and how precision is chosen
 - [ ] **B49** Path data: rounding and compact output (ARCHITECTURE §13)
 - [ ] **B65** Document passes, compared with SVGO on the corpus
+- [ ] **B69** Decide how the bundle sizes in release notes are measured (bundler, minifier, gzip level, entry per export) and add a script for it; v0.4 and v0.5 do not record how, and v0.6 used `bun build --minify` on `dist` with `gzip -c`
 - [ ] **B66** Release v0.7.0
 
 ## v1.0 - Stable API
