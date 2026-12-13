@@ -275,18 +275,21 @@ const { document } = globalThis as {
 };
 
 /**
- * Whether a path has a curve whose control points lie on the line through
- * its end points, so the curve runs along that line and may turn back on
- * it. Firefox measures such a curve as the line between its end points:
- * `M0 0 C0 10 0 0 0 1` as 1 and `M0 0 Q0 10 0 0` as 0.
+ * Whether a path has a curve whose control points lie within 0.05 of the
+ * line through its end points, so the curve runs along that line and may
+ * turn back on it. Firefox measures a curve on the line as the line between
+ * its end points, `M0 0 C0 10 0 0 0 1` as 1 and `M0 0 Q0 10 0 0` as 0, and
+ * one that is off the line by less than about 0.03, whatever its size, up to
+ * a third too short: `M0 0 Q-1000 0.001 1000 0` as 1130 instead of 1667.
  *
  * @example
  * ```ts
- * hasCurveOnALine(parsePath("M0 0 C0 0.01 0 0 0 0")!); // true
- * hasCurveOnALine(parsePath("M0 0 C0 1 0.1 0 0 0")!); // false
+ * hasCurveNearALine(parsePath("M0 0 C0 0.01 0 0 0 0")!); // true
+ * hasCurveNearALine(parsePath("M0 0 Q-1000 0.001 1000 0")!); // true
+ * hasCurveNearALine(parsePath("M0 0 C0 1 0.1 0 0 0")!); // false
  * ```
  */
-function hasCurveOnALine(segments: SvgPathSegment[]): boolean {
+function hasCurveNearALine(segments: SvgPathSegment[]): boolean {
   let x = 0;
   let y = 0;
   let startX = 0;
@@ -321,12 +324,13 @@ function hasCurveOnALine(segments: SvgPathSegment[]): boolean {
             [dx, dy] = [px - x, py - y];
           }
         }
-        const onLine = points.every(
+        // The distance from the line is the cross product over |(dx, dy)|.
+        const nearLine = points.every(
           ([px, py]) =>
             Math.abs(dx * (py - y) - dy * (px - x)) <=
-            1e-9 * (dx * dx + dy * dy),
+            0.05 * Math.hypot(dx, dy),
         );
-        if (onLine) return true;
+        if (nearLine) return true;
         break;
       }
     }
@@ -347,7 +351,7 @@ describe.skipIf(document === undefined)("getPathLength in a browser", () => {
     try {
       fc.assert(
         fc.property(path, (segments) => {
-          fc.pre(!hasCurveOnALine(segments));
+          fc.pre(!hasCurveNearALine(segments));
           const d = stringifyPath(segments);
           element.setAttribute("d", d);
           const expected = element.getTotalLength();
@@ -359,7 +363,10 @@ describe.skipIf(document === undefined)("getPathLength in a browser", () => {
             1e-3 * Math.max(1, actual),
           );
         }),
-        { numRuns: 500 },
+        // Shrinking in a browser is slow and leads to tiny paths, which
+        // browsers measure with a fixed tolerance, so the path that failed
+        // first is reported as it is.
+        { numRuns: 500, endOnFailure: true },
       );
     } finally {
       svg.remove();

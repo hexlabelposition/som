@@ -526,8 +526,10 @@ describe.skipIf(document === undefined)("transformPath in a browser", () => {
           const d = stringifyPath(transformPath(segments, m));
           element.setAttribute("d", d);
           // Browsers keep paths in 32-bit floats and draw arcs as cubic
-          // curves, off by less than 0.1% of the size.
-          element.setAttribute("stroke-width", String(4e-3 * extent(points)));
+          // curves. Firefox and WebKit also draw curves as a few lines when
+          // they test a point: M-921.3 4393.8 Q-924.4 3609.5 -723.4 -1982.6
+          // is off by 10.3 at t = 0.25, 0.23% of its largest coordinate.
+          element.setAttribute("stroke-width", String(2e-2 * extent(points)));
           for (const [x, y] of points) {
             expect(
               element.isPointInStroke({ x, y }),
@@ -535,7 +537,10 @@ describe.skipIf(document === undefined)("transformPath in a browser", () => {
             ).toBe(true);
           }
         }),
-        { numRuns: 300 },
+        // Shrinking in a browser is slow and leads to tiny paths, which
+        // browsers draw with a fixed tolerance, so the path that failed
+        // first is reported as it is.
+        { numRuns: 300, endOnFailure: true },
       );
     } finally {
       svg.remove();
