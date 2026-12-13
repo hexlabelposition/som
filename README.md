@@ -2,7 +2,7 @@
 
 **som (SVG Object Model)** is a zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects in any JavaScript runtime.
 
-> **Status: early development (0.x).** v0.4 covers parsing, serialization, tree helpers, the `style` and `class` attributes, typed attribute reads, element and attribute data for SVG 1.1 and SVG 2, finding, normalizing and replacing colors, parsing, serializing and normalizing path data, and the bounds and length of paths. Until 1.0, any minor release may change the API. See [BACKLOG.md](./BACKLOG.md) for what is planned and [ARCHITECTURE.md](./ARCHITECTURE.md) for how it is built.
+> **Status: early development (0.x).** v0.6 covers parsing, serialization, tree helpers, the `style` and `class` attributes, typed attribute reads, element and attribute data for SVG 1.1 and SVG 2, finding, normalizing and replacing colors, parsing, serializing and normalizing path data, the bounds and length of paths, and reading, composing and writing transforms and applying them to path data. Until 1.0, any minor release may change the API. See [BACKLOG.md](./BACKLOG.md) for what is planned and [ARCHITECTURE.md](./ARCHITECTURE.md) for how it is built.
 
 ## Why
 
@@ -43,7 +43,7 @@ som aims to replace them with one coherent toolkit built around a single documen
 | **transforms**   | Parse, compose and apply `transform` matrices                         | v0.6    |
 | **optimization** | Rounding, compact path data, document cleanup                         | v0.7    |
 
-v0.1 to v0.5 are released. Later versions show the intended order, not dates.
+v0.1 to v0.6 are released. Later versions show the intended order, not dates.
 
 ## Install
 
@@ -151,6 +151,30 @@ getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
 
 getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 getPathLength(parsePath("M-1 0 A1 1 0 0 1 1 0 A1 1 0 0 1 -1 0")!); // 6.283185307179586, 2π
+```
+
+Transform lists are read in the syntax browsers apply in the `transform` attribute, composed into one matrix and applied to path data, arcs included:
+
+```ts
+import {
+  getTransformMatrix,
+  parsePath,
+  parseTransform,
+  stringifyPath,
+  stringifyTransform,
+  transformPath,
+} from "@hexlabelposition/som";
+
+const list = parseTransform("translate(10,20) rotate(90)");
+// [{ type: "translate", x: 10, y: 20 }, { type: "rotate", angle: 90 }]
+
+const m = getTransformMatrix(list!); // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 20 }
+stringifyTransform([{ type: "matrix", ...m }]); // "matrix(0 1 -1 0 10 20)"
+
+stringifyPath(transformPath(parsePath("M0 0 h10 a5 5 0 0 1 0 10")!, m));
+// "M10 20 L10 30 A5 5 0 0 1 0 30"
+
+parseTransform("rotate(45deg)"); // undefined: units work only in CSS
 ```
 
 ## Performance
