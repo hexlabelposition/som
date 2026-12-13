@@ -129,14 +129,17 @@ A release is a `vX.Y.Z` tag on a commit whose `package.json` has the same versio
    npm version X.Y.Z --no-git-tag-version
    ```
 
-2. Commit with `chore: release X.Y.Z`, tag and push:
+2. Commit with `chore: release X.Y.Z`, create a signed tag, check its signature and push:
 
    ```sh
-   git tag vX.Y.Z
+   git tag -s vX.Y.Z -m "vX.Y.Z"
+   git tag -v vX.Y.Z
    git push origin main vX.Y.Z
    ```
 
-3. The Release workflow checks that the tag matches `package.json`, runs CI, stages the package on npm with provenance and creates a GitHub release with generated notes. Versions with a pre-release part (`X.Y.Z-beta.N`) go to the `next` dist-tag and are marked as pre-releases.
+   The signing key has to be added to your GitHub account: the Release workflow stops if GitHub does not verify the tag's signature.
+
+3. The Release workflow checks that the tag matches `package.json` and has a verified signature, runs CI, stages the package on npm with provenance and creates a GitHub release with generated notes. Versions with a pre-release part (`X.Y.Z-beta.N`) go to the `next` dist-tag and are marked as pre-releases.
 
 4. Approve the staged version with 2FA, on the Staged Packages tab on npmjs.com or from the command line:
 

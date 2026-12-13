@@ -25,6 +25,25 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
             exit 1
           fi
+      # Release tags are signed (CONTRIBUTING.md), and GitHub verifies the
+      # signature against the keys of the tagger's account. A lightweight tag
+      # points to a commit and has no signature.
+      - name: Check that the tag is signed
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.type)
+          if [ "$type" != tag ]; then
+            echo "Tag $GITHUB_REF_NAME is lightweight; create it with git tag -s" >&2
+            exit 1
+          fi
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)
+          verified=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .verification.verified)
+          if [ "$verified" != true ]; then
+            reason=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .verification.reason)
+            echo "Tag $GITHUB_REF_NAME has no verified signature: $reason" >&2
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   # The same checks as for pushes to main, on the tagged commit.
   ci:
