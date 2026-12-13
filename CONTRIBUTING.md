@@ -145,4 +145,11 @@ A release is a `vX.Y.Z` tag on a commit whose `package.json` has the same versio
    npm stage approve <stage-id>
    ```
 
+5. Replace the generated notes with a description of the release: what is new, how it is tested, the bundle sizes of the new exports and whether a bundle of `parse` alone changes, ending with the generated **Full Changelog** link. The sizes come from comparing with the previous version (ARCHITECTURE §7):
+
+   ```sh
+   bun run size --compare <previous version>
+   gh release edit vX.Y.Z --notes-file <notes file>
+   ```
+
 A pushed tag is a release: npm versions can't be republished, so check `main` is green before tagging.

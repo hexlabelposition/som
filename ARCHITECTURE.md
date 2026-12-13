@@ -345,7 +345,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 | Browser tests                     | Vitest browser mode with Playwright: Chromium, Firefox, WebKit                                  |
 | Property-based tests              | fast-check                                                                                      |
 | Benchmarks                        | `vitest bench` (Tinybench), sequential, one worker, vs svgson and svg-parser                    |
-| Bundle size                       | `bun build --minify` and `node:zlib` gzip, one entry per export of `dist/`                      |
+| Bundle size                       | `bun run size`: `bun build --minify` and `node:zlib` gzip, one entry per export of `dist/`      |
 | Lint                              | ESLint 10 + typescript-eslint, eslint-config-prettier, `eslint.config.ts` via jiti              |
 | Format                            | Prettier, including a separate Markdown check                                                   |
 | Icon corpus                       | Simple Icons, Bootstrap Icons, Tabler Icons                                                     |
@@ -366,7 +366,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 - **Bundler.** `bun build --minify` with the Bun version from `packageManager`, on an entry `export { name } from "dist/index.js"`. Bundles are made from the built `dist/`, the code consumers get, as for the benchmarks (§5). Rolldown, which Vite and tsdown use, gives sizes within 4% of Bun's for every export measured; one bundler keeps numbers comparable across releases.
 - **Compression.** gzip at level 6, the default of `node:zlib` and of most servers. Level 9 changes no export by more than 0.03 kB.
 - **Units.** 1 kB is 1000 bytes. Sizes are written with one decimal, rounded half up, as `0.55` → `0.6`; sizes of 10 kB and more may be written as whole kB.
-- **Where.** Each module section records the sizes of its main exports, and release notes give the sizes of the new exports and whether a bundle of `parse` alone changes. Both come from this measurement, not from a one-off build.
+- **Where.** Each module section records the sizes of its main exports, and release notes give the sizes of the new exports and whether a bundle of `parse` alone changes. Both come from `bun run size`, not from a one-off build. It builds the package and prints both sizes of every export; `bun run size --compare X.Y.Z` also measures that version from npm and prints the change in gzipped size of each export, `new` for an export it does not have, and whether a bundle of `parse` alone changes.
 
 **Conventions:** Conventional Commits (`feat`, `fix`, `perf`, `docs`, `test`, `build`, `ci`, `chore`); release commits are `chore: release X.Y.Z`. Workflow changes are checked with actionlint.
 
@@ -484,7 +484,7 @@ type C = SvgAttributeName<"altGlyph", "2">; // error: altGlyph is not in SVG 2
 
 - **Type guards.** `isSvgElementName` narrows its argument to `SvgElementName<V>`. `isSvgAttributeName` narrows `attribute` to `SvgAttributeName<E, V>` only when the element name is a literal known at compile time; an overload for an element name known only at run time returns a plain `boolean`, since a guard there would narrow to `never` or leave nothing for the `false` branch.
 - **Lookups** use `Object.hasOwn` on the generated objects, so names such as `constructor` or `__proto__` never match `Object.prototype`. Nothing is computed or cached at import time (§4).
-- **Bundle size** (§7): the data is only in a bundle that imports one of these functions: a bundle of `parse` alone does not change. `isSvgAttributeName` alone is about 38 kB minified, 6 kB gzipped, because the generated objects also carry the value types (B34) that B36 needs. Splitting names from value types is possible later without an API change.
+- **Bundle size** (§7): the data is only in a bundle that imports one of these functions: a bundle of `parse` alone does not change. `isSvgAttributeName` alone is about 38 kB minified, 6.1 kB gzipped, because the generated objects also carry the value types (B34) that B36 needs. Splitting names from value types is possible later without an API change.
 
 ## 12. Colors
 
@@ -569,7 +569,7 @@ replaceColor(document, "red", "#00f"); // 2
 - **The count is returned.** `replaceColor` returns how many colors it replaced, which the caller cannot see otherwise (A17).
 - **`<style>` elements** are recognized by the unprefixed name `style`, as `getPresentationValue` ignores prefixed elements; color attributes are read on any element (A21). The text is split into rules by `scanStylesheet` in `shared`: at-rules that hold rules (`@media`, `@supports`, `@container`, `@layer`, `@scope`, `@starting-style`, `@document`, `@keyframes`, with or without a vendor prefix) are read recursively, the block of any other at-rule is read as declarations, and nested CSS rules inside a declaration block are skipped. Each text and CDATA child is read on its own, so a rule split by an XML comment is not read.
 - **Corpus.** For every fixture and icon, replacing each color the document has with one it does not have changes exactly the uses `extractColors` reports for it, nothing else moves, and the result still round-trips (§7).
-- **Bundle size** (§7): `extractColors` alone is about 11.6 kB minified, 4.6 kB gzipped, `replaceColor` about 13.9 kB and 5.4 kB, most of it `parseColor` with the named color table. A bundle of `parse` alone does not change.
+- **Bundle size** (§7): `extractColors` alone is about 11.6 kB minified, 4.6 kB gzipped, `replaceColor` about 13.9 kB and 5.5 kB, most of it `parseColor` with the named color table. A bundle of `parse` alone does not change.
 
 ## 13. Paths
 
@@ -639,7 +639,7 @@ stringifyPath(normalizePath(parsePath("M10 20 h5 v5 s5 5 10 0 t10 0 z")!));
 - **Numbers.** Absolute numbers are copied as they are, and computed ones are exact decimal sums (see Numbers): over the corpus, plain double sums show noise in 8,954 of the 35,317 paths, and the exact sums differ from them by at most 5 × 10⁻¹⁴ of the value. Numbers are not checked; `stringifyPath` throws for one that is not finite.
 - **Idempotent and new.** A normalized path normalizes to itself, and the result is a new array of new segments. The first segment must be `M` or `m` and every type known, or a `TypeError` is thrown, as in `stringifyPath`. Every path in the corpus normalizes, and the result reads back from `stringifyPath` unchanged.
 - **Values only, for now.** `normalizePath` works on segments (§3, rule 3). Normalizing every `d` in a document is `parsePath`, `normalizePath` and `stringifyPath` over the elements; a helper for that can come with the optimization passes (B49).
-- **Bundle size** (§7): `normalizePath` alone is about 1.6 kB minified, 0.7 kB gzipped.
+- **Bundle size** (§7): `normalizePath` alone is about 1.7 kB minified, 0.7 kB gzipped.
 
 ## 14. Geometry
 
@@ -662,7 +662,7 @@ getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
 - **The center is the middle of the bounds.** `{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }`; a function for it would only wrap one line, as for distinct colors (§12).
 - **Numbers are not rounded.** End points come from `normalizePath` and are exact decimals (§13); extremes are computed in doubles and keep their rounding error, about 10⁻¹⁵ of the value. Rounding is left to the caller, as everywhere (A23).
 - **Tests.** Unit tests cover each command and the cases above; property tests compare 500 random paths per run with `getBBox()` in Chromium, Firefox and WebKit to within 0.5% of the path's size, which allows for 32-bit floats and for browsers drawing arcs as cubic curves: Chromium is off by up to about 0.1% on thin ellipses, where som matches 10⁶ points sampled along the arc, while a missed extreme is off by far more. Arcs in these paths have radii within a factor of 10. Every path in the corpus has finite bounds that contain the end point of each segment.
-- **Bundle size** (§7): `getPathBounds` alone is about 4.0 kB minified, 1.8 kB gzipped, including `normalizePath`.
+- **Bundle size** (§7): `getPathBounds` alone is about 4.1 kB minified, 1.8 kB gzipped, including `normalizePath`.
 
 ### Length
 
@@ -737,7 +737,7 @@ translate(10,20)rotate(45,5,5)   →   translate(10 20) rotate(45 5 5)
 - **Browsers.** The tests check in Chromium, Firefox and WebKit that browsers ignore every list `parseTransform` rejects, that 300 random lists per run, written with random separators and spacing, have as many functions in `transform.baseVal` as `parseTransform` reads, and that `getCTM()` gives the matrix of `getTransformMatrix` for 500 random lists per run, to within 10⁻⁴ of the largest value of the matrix or the arguments, angles included, as browsers compute in 32-bit floats in places, plus four times the change that rounding the arguments to 32-bit floats makes to the matrix: WebKit keeps them so, and the error of an angle grows with the center of the rotation and the matrices before it, to 0.21 in `e` for `matrix(-0.15 782.27 772.49 999.97 -337.67 -999.89) rotate(-719.9 -627.48 0.16)`; and plus four times 2⁻²⁴ of the product of the absolute matrices, with a rotation about a center as three matrices, which bounds the rounding of a product in 32-bit floats: Firefox is off by 0.2 in `e` for `translate(-999.86 999.97) matrix(-381.07 248.08 -977.23 746.64 -72.72 476.44) skewY(44.6) rotate(-0.4 999.84 986.53)`. The tolerance is as tight as without these two terms for nearly all lists. Lists with a function without an inverse are left out of that comparison: Firefox gives the identity for them, since an element with such a transform is not rendered.
 - **Properties.** Any valid spelling of a random list reads as that list; the matrix of a list maps a point as its functions do one by one; a matrix times its inverse is the identity.
 - **Corpus.** Every transform list in the fixtures and icon sets parses, reads back from `stringifyTransform` unchanged and has a finite matrix. The corpus has only 6 of them, all `matrix`, from Inkscape and Illustrator, so the browser tests carry the grammar.
-- **Bundle size** (§7): `parseTransform` alone is about 1.4 kB minified, 0.7 kB gzipped, `stringifyTransform` 1.0 kB and 0.5 kB, `getTransformMatrix` 1.0 kB and 0.5 kB.
+- **Bundle size** (§7): `parseTransform` alone is about 1.4 kB minified, 0.7 kB gzipped, `stringifyTransform` 1.0 kB and 0.5 kB, `getTransformMatrix` 1.0 kB and 0.6 kB.
 
 ### Transforming path data
 
@@ -766,7 +766,7 @@ stringifyPath(
 - **Numbers.** Points are mapped in doubles and not rounded (A23). A translation alone adds coordinates with the exact decimal sums of normalization (§13), so `translate(0.1)` moves `M0.2 0` to `M0.3 0`.
 - **Measuring.** Bounds and length of a transformed path are those of the result (§14).
 - **Tests.** Unit tests cover each command, similarities, scales, the general case and singular matrices. Property tests draw random paths through random matrices that squeeze shapes by at most a factor of 10: points sampled along the path and mapped lie on the result, on the curve at the same parameter or on the arc's ellipse between its ends; the result has the bounds of the mapped points; a similarity scales the length by its scale; and the inverse matrix gives the path back. In Chromium, Firefox and WebKit, `isPointInStroke()` finds the mapped points on the result drawn with a stroke of 2% of its largest coordinate, for 300 random paths per run: Firefox and WebKit test a point against a curve drawn as a few lines, off by 0.23% of that coordinate on a path the tests found, while a wrongly mapped point is off by far more. Every path in the corpus, drawn through a matrix that skews, has the mapped end points and finite bounds that contain them, and the inverse gives them back.
-- **Bundle size** (§7): `transformPath` alone is about 5.6 kB minified, 2.4 kB gzipped, including `normalizePath` and `getTransformMatrix`.
+- **Bundle size** (§7): `transformPath` alone is about 5.6 kB minified, 2.5 kB gzipped, including `normalizePath` and `getTransformMatrix`.
 
 ### Module
 

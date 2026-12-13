@@ -45,6 +45,7 @@
     "test:webkit": "sh scripts/test-webkit.sh",
     "bench": "bun run build && vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
     "bench:bun": "bun --bun run bench",
+    "size": "bun run build && bun scripts/size/index.ts",
     "spec:generate": "bun scripts/generate-spec/index.ts",
     "spec:check": "bun scripts/generate-spec/index.ts --check",
     "check": "bun run lint && bun run format:check && bun run docs:check && bun run typecheck && bun run spec:check && bun run test && bun run build && npm pack --dry-run"
