@@ -34,6 +34,7 @@ This document records the decisions behind som (SVG Object Model) and the rules 
 | A26 | Transforms are 2D matrices `{ a, b, c, d, e, f }`, read in the SVG 1.1 syntax that browsers apply in the attributes, with plain numbers (§15)                 | Accepted |
 | A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized (§15)                                      | Accepted |
 | A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes (§7)                            | Accepted |
+| A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit (§16)                            | Accepted |
 
 ## 2. Data model
 
@@ -771,3 +772,65 @@ stringifyPath(
 ### Module
 
 The `transforms` folder holds `parseTransform`, `stringifyTransform`, the transform types and the matrix functions, and uses only `shared`, for the number scanner. `transformPath` lives in `geometry`, next to the center form of arcs it needs, so `geometry` uses `transforms` too (§3).
+
+## 16. Optimization
+
+The optimization passes make path data and documents smaller without changing how they render (v0.7). This section records which passes exist, what counts as safe and how precision is chosen (B64, A29); path data (B49) and the document passes (B65) follow it.
+
+### Separate functions
+
+Each pass is its own exported function; there is no `optimize(document, options)` and no plugin list (A29):
+
+```ts
+const path = parsePath(element.attributes.d)!;
+element.attributes.d = minifyPath(roundPath(path, 2));
+removeComments(document);
+```
+
+- **Tree-shaking.** A bundle gets only the passes it imports (§4). A single `optimize` with flags would pull in every pass, as a preset does.
+- **No options (A15).** Each function takes only its data. The number of decimal places of `roundPath` is data: there is no default it could fall back to (A23).
+- **Values and documents.** Passes on path data and transform lists work on values, not on elements (§3, rule 3), and return new values, as `normalizePath` does. Passes on documents mutate the tree in place and return `void` (A17).
+- **No preset yet.** Which passes are safe to run together by default is a decision of its own, made after the comparison with SVGO on the corpus (B65). A function that runs such a preset can be added on top of the passes later without a breaking change.
+
+### What is safe
+
+A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `background-image`, draws the same picture before and after it, except for the rounding the caller asked for. Showing a file on its own is what optimization is for; the stricter rule, that nothing changes in any context, would leave almost nothing to remove, because a page can style the inline SVG by class, script it, or link to its elements by `id`.
+
+- **Context passes are separate.** Passes that are safe on their own but can break a page that uses the file, such as removing `<metadata>`, editor data or unused `id` attributes, are named for what they remove and say in their TSDoc what they can break. They will never be part of a default preset.
+- **When unsure, do nothing.** A pass that cannot tell whether a change is safe leaves the element alone rather than guess, as the colors module leaves selectors unresolved (A22). In particular, passes that depend on which styles apply skip any document with a `<style>` element, and passes that change the tree skip `<script>`, event handler attributes and `xml:space="preserve"` content.
+- **Checked by pixels.** Browser tests draw every corpus file before and after each safe pass to a canvas in Chromium, Firefox and WebKit and compare the pixels, with a tolerance B65 fixes from the rounding the pass uses. The same tests compare the size and the pixels of som's output with SVGO's (B65). Unit and property tests check each pass as for the other modules.
+
+### Precision
+
+Rounding stays explicit (A23): the caller gives the number of decimal places, as `floatPrecision` does in SVGO.
+
+- **Decimal places, not significant digits.** Coordinates in one drawing share one scale, so the same absolute error is what matters everywhere in it; significant digits would keep `0.5` to a millionth and move `1000.5` by a unit.
+- **No accumulated error.** `roundPath` rounds the absolute position of every point, end and control points alike, and writes relative commands as exact decimal differences of the rounded positions (§13). Rounding relative numbers on their own would add up: a hundred `l0.004` rounded to two decimals move the end of the path by 0.4.
+- **Other numbers.** Arc radii and rotation are rounded to the same places; arc flags are not numbers and stay as they are. A rounded number is written in its shortest form, as everywhere (§13), so `1.50` is `1.5`.
+- **Precision from the drawing.** `getPathPrecision(viewBox, matrix)` returns the fewest decimal places that keep the error at most 10⁻⁴ of the larger side of the `viewBox`, as seen through `matrix`, the scale from the root to the element: 3 for a 24×24 icon at scale 1, where 2 would move a point by up to 0.005, and a drawing shown 2000 px wide moves by at most 0.2 px. The caller still passes the result to `roundPath`, so rounding is never implicit. Building the matrix from the root to an element (§15) is added with the document passes; a pass that cannot build it, such as inside a nested `<svg>`, leaves the element unrounded.
+
+### Passes in v0.7
+
+**Path data** (B49), in the `paths` module:
+
+- `roundPath(path, decimals)` as above. Commands stay as written, so it can run before or without `minifyPath`.
+- `minifyPath(path)` writes the shortest text of the same path: relative or absolute per segment, whichever is shorter; `H` and `V` for lines along an axis, `S` and `T` where the control point is exactly the reflected one; no space before `-` or `.`, no repeated letters, arc flags joined (`a5 5 0 01 50 60`). It changes no number, so `parsePath(minifyPath(path))` draws exactly what `path` draws. `stringifyPath` stays the readable form (§13).
+- **Not removed:** segments of zero length, which draw a dot with a round or square line cap, and a line back to the start before `Z`, which changes the line join there.
+
+**Documents** (B65), safe:
+
+- `removeComments(document)`. Comments that start with `!`, such as `<!--! license -->`, are kept, as JavaScript and CSS minifiers keep them.
+- Colors in their shortest spelling, with `parseColor` and `formatColor` (§12), where they are written: attributes and `style`, not `<style>`.
+- Transform lists in their shortest form, such as `translate(10)` for `matrix(1 0 0 1 10 0)`, deferred in §15.
+- Transforms applied to the path data of a `<path>` with `transformPath` (§15), only where nothing else depends on the coordinate system: no stroke on the element or its ancestors, no `url(#…)` reference, no markers, no `vector-effect`, and an invertible matrix. A non-uniform scale changes the width of a stroke, and gradients, patterns, clips, masks and filters in `userSpaceOnUse` stay where they were.
+
+**Documents**, context passes: removing `<metadata>`, editor namespaces and attributes (`inkscape:`, `sodipodi:`, Illustrator's `i:`), and `id` attributes that nothing in the document references.
+
+### Deferred
+
+- **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet (§11). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
+- **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own.
+
+### Module
+
+Path passes live in `paths`, next to `parsePath` and `stringifyPath`. The document passes live in a new `optimize` folder, which uses `ast`, `attributes`, `colors`, `paths`, `transforms` and `geometry`, and which nothing else uses (§3).
