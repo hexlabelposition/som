@@ -10,6 +10,8 @@ import {
   getPathBounds,
   getPathLength,
   getTransformMatrix,
+  getRoot,
+  getViewBox,
   invertMatrix,
   isComment,
   isElement,
@@ -24,6 +26,7 @@ import {
   parseTransform,
   removeComments,
   replaceColor,
+  roundPaths,
   roundPath,
   stringify,
   stringifyPath,
@@ -53,7 +56,10 @@ import {
 // transform list parses, reads back from stringifyTransform unchanged and has
 // a finite matrix. The optimization passes (§16) give a document that is
 // no longer, round-trips, has no comments but `<!--! … -->` ones, and whose
-// elements have the same paths, transform matrices and colors.
+// elements have the same paths, transform matrices and colors. Rounding
+// every path with roundPaths gives a document that round-trips, and in a
+// document without transforms, moves no point of a path by more than 10⁻⁴
+// of the larger side of the viewBox.
 
 const fixtures = fileURLToPath(new URL("fixtures/", import.meta.url));
 const modules = fileURLToPath(new URL("../node_modules/", import.meta.url));
@@ -441,6 +447,56 @@ function checkOptimized(input: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Returns a description of the first failed rounding check, or `undefined`
+ * when roundPaths gives a document that round-trips and, in a document
+ * without transforms, the same elements with each path within 10⁻⁴ of the
+ * viewBox of where it was.
+ */
+function checkRounded(input: string): string | undefined {
+  try {
+    const document = parse(input);
+    const copy = clone(document);
+    roundPaths(copy);
+    const output = stringify(copy);
+    const reparsed = parse(output);
+    if (stringify(reparsed) !== output) return "rounded output is not stable";
+
+    const before = findAll(document, isElement);
+    const viewBox = getViewBox(getRoot(document));
+    const transformed = before.some(({ attributes }) =>
+      transformAttributes.some((name) => attributes[name] !== undefined),
+    );
+    if (viewBox === undefined || transformed) return undefined;
+    const tolerance =
+      1e-4 * Math.max(viewBox.width, viewBox.height) * (1 + 1e-9);
+    const after = findAll(reparsed, isElement);
+    for (const [index, element] of after.entries()) {
+      const original = before[index]?.attributes.d;
+      const { d } = element.attributes;
+      if (d === original || d === undefined || original === undefined) {
+        continue;
+      }
+      const from = normalizePath(parsePath(original) ?? []);
+      const to = normalizePath(parsePath(d) ?? []);
+      if (from.length !== to.length) return `segments changed: ${d}`;
+      for (const [i, segment] of to.entries()) {
+        const old: Record<string, unknown> = { ...from[i] };
+        for (const [key, value] of Object.entries(segment)) {
+          if (!["x1", "y1", "x2", "y2", "x", "y"].includes(key)) continue;
+          const moved = Math.abs((value as number) - (old[key] as number));
+          if (moved > tolerance) {
+            return `point moved by ${String(moved)}: ${original.slice(0, 40)}`;
+          }
+        }
+      }
+    }
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
+
 describe("fixtures", () => {
   describe.each(fixtureCorpora)("%s", (corpus) => {
     const directory = join(fixtures, corpus);
@@ -457,7 +513,8 @@ describe("fixtures", () => {
           checkColors(input) ??
           checkPaths(input) ??
           checkTransforms(input) ??
-          checkOptimized(input),
+          checkOptimized(input) ??
+          checkRounded(input),
       ).toBe(undefined);
     });
   });
@@ -480,7 +537,8 @@ describe("icon sets", () => {
         checkColors(input) ??
         checkPaths(input) ??
         checkTransforms(input) ??
-        checkOptimized(input);
+        checkOptimized(input) ??
+        checkRounded(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);
     }
     expect(failures).toEqual([]);
