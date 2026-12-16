@@ -12,12 +12,14 @@ import {
   getTransformMatrix,
   invertMatrix,
   isElement,
+  minifyPath,
   normalizeColor,
   normalizePath,
   parse,
   parsePath,
   parseTransform,
   replaceColor,
+  roundPath,
   stringify,
   stringifyPath,
   stringifyTransform,
@@ -39,7 +41,9 @@ import {
 // its length lies between the polyline through the end points and the
 // control polygons. Drawn through a matrix that rotates, skews and scales
 // (§15), it has finite numbers and the mapped end points, the bounds check
-// holds for it, and the inverse matrix gives the end points back. Every
+// holds for it, and the inverse matrix gives the end points back. Its
+// minified form (§16) reads back as the same path, and so does the minified
+// form of the path rounded to 2 places as that rounded path. Every
 // transform list parses, reads back from stringifyTransform unchanged and has
 // a finite matrix.
 
@@ -271,6 +275,19 @@ function checkTransformed(path: SvgPathSegment[]): string | undefined {
 }
 
 /**
+ * Returns a description of the failure, or `undefined` when the minified
+ * form of a path reads back as the same path.
+ */
+function checkMinified(path: SvgPathSegment[]): string | undefined {
+  const minified = parsePath(minifyPath(path));
+  if (minified === undefined) return "minified path does not parse";
+  const expected = stringifyPath(normalizePath(path));
+  return stringifyPath(normalizePath(minified)) === expected
+    ? undefined
+    : "minified path is not the same path";
+}
+
+/**
  * Returns a description of the first failed paths check, or `undefined` when
  * every `d` attribute parses, round-trips through stringifyPath and is
  * written the same way again, and so does its normalized form, its bounds
@@ -300,6 +317,8 @@ function checkPaths(input: string): string | undefined {
       if (stringifyPath(again) !== normalized) {
         return `normalized path is not stable: ${normalized.slice(0, 40)}`;
       }
+      const minified = checkMinified(path) ?? checkMinified(roundPath(path, 2));
+      if (minified !== undefined) return `${minified}: ${d.slice(0, 40)}`;
     }
   } catch (error) {
     return error instanceof Error ? error.message : String(error);

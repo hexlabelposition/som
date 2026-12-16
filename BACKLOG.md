@@ -101,7 +101,7 @@ Read, compose and apply `transform`.
 Make documents and path data smaller without changing how they render.
 
 - [x] **B64** Decide which passes exist, what counts as safe and how precision is chosen
-- [ ] **B49** Path data: rounding and compact output (ARCHITECTURE §13)
+- [x] **B49** Path data: rounding and compact output (ARCHITECTURE §13)
 - [ ] **B65** Document passes, compared with SVGO on the corpus
 - [x] **B69** Bundle sizes: the method is decided (A28, ARCHITECTURE §7); add `bun run size`, which prints minified and gzipped sizes of every export and checks that a bundle of `parse` alone does not change, and the release step in CONTRIBUTING
 - [ ] **B66** Release v0.7.0

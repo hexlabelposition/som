@@ -146,6 +146,8 @@ som/
 │   │   ├── parse.ts        #   parsePath
 │   │   ├── stringify.ts    #   stringifyPath
 │   │   ├── normalize.ts    #   normalizePath
+│   │   ├── round.ts        #   roundPath
+│   │   ├── minify.ts       #   minifyPath
 │   │   └── index.ts
 │   ├── transforms/         # transform lists and matrices (§15)
 │   │   ├── types.ts        #   SvgTransformFunction, one type per function, SvgMatrix, SvgPoint
@@ -622,7 +624,7 @@ M10,20l5-5 10 0h10 .5Z   →   M10 20 l5 -5 l10 0 h10 h0.5 Z
 - **Commands are kept as written.** Absolute and relative letters, shorthand commands (`H`, `V`, `S`, `T`) and the case of `Z` stay as they are; converting them is normalization (B45), as converting color notations is (§12).
 - **Every segment has its letter.** A command letter followed by several sets of arguments is the same command repeated, and numbers after `M` or `m` are an implicit `L` or `l`. Each set is written with its own letter, which is what it means: `M0 0 10 10` is written `M0 0 L10 10`. Repeated letters are a lexical detail, like quote style in XML, so the tree-level round trip (A6) holds: `parsePath(stringifyPath(path))` equals `path` for any path from `parsePath`, and writing it again gives the same text.
 - **One separator.** The letter is followed directly by its first number, numbers are separated by one space, segments by one space, and there is no space at the start or the end: `M10 20 L30 40 A5 5 0 0 1 50 60 Z`. A negative number or one that starts with `.` is still separated by a space, leading zeros are written (`0.5`), and arc flags are written as `0` and `1`. An empty path is `""`.
-- **Compact output is optimization.** The shortest form, without spaces before `-` or `.`, without repeated letters, with joined arc flags (`a5 5 0 01 50 60`), and choosing relative or absolute per segment, saves bytes but is harder to read and to compare in a diff. It belongs to the optimization passes (B49), with rounding.
+- **Compact output is optimization.** The shortest form, without spaces before `-` or `.`, without repeated letters, with joined arc flags (`a5 5 0 0150 60`), and choosing relative or absolute per segment, saves bytes but is harder to read and to compare in a diff. `minifyPath` writes it, and `roundPath` rounds, with the optimization passes (§16).
 
 Most paths in the icon corpus are already close to this form: Tabler Icons writes `M6 8l5 8`, which becomes `M6 8 l5 8`. Over the whole corpus the output is about 25% longer than the input, mostly from the separators and repeated letters that minified icons such as Simple Icons leave out.
 
@@ -806,16 +808,13 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 - **Decimal places, not significant digits.** Coordinates in one drawing share one scale, so the same absolute error is what matters everywhere in it; significant digits would keep `0.5` to a millionth and move `1000.5` by a unit.
 - **No accumulated error.** `roundPath` rounds the absolute position of every point, end and control points alike, and writes relative commands as exact decimal differences of the rounded positions (§13). Rounding relative numbers on their own would add up: a hundred `l0.004` rounded to two decimals move the end of the path by 0.4.
-- **Other numbers.** Arc radii and rotation are rounded to the same places; arc flags are not numbers and stay as they are. A rounded number is written in its shortest form, as everywhere (§13), so `1.50` is `1.5`.
-- **Precision from the drawing.** `getPathPrecision(viewBox, matrix)` returns the fewest decimal places that keep the error at most 10⁻⁴ of the larger side of the `viewBox`, as seen through `matrix`, the scale from the root to the element: 3 for a 24×24 icon at scale 1, where 2 would move a point by up to 0.005, and a drawing shown 2000 px wide moves by at most 0.2 px. The caller still passes the result to `roundPath`, so rounding is never implicit. Building the matrix from the root to an element (§15) is added with the document passes; a pass that cannot build it, such as inside a nested `<svg>`, leaves the element unrounded.
+- **Arcs.** Radii are rounded to the same places, except where that would change the shape: a radius that would become 0, which draws a line, and radii too small to reach the end point, which renderers scale up so that only their ratio counts, are kept as written. The rotation is kept, since an error in degrees moves a point by the radius times that error, not by a fixed amount, and the flags are not numbers. An arc whose end point would round onto its start, which draws nothing, ends one unit away instead.
+- **Shortest form.** A rounded number is written in its shortest form, as everywhere (§13), so `1.50` is `1.5`.
+- **Precision from the drawing.** `getPathPrecision(viewBox, matrix)` returns the fewest decimal places that keep the error at most 10⁻⁴ of the larger side of the `viewBox`, as seen through `matrix`, the scale from the root to the element: 3 for a 24×24 icon at scale 1, where 2 would move a point by up to 0.005, and a drawing shown 2000 px wide moves by at most 0.2 px. The caller still passes the result to `roundPath`, so rounding is never implicit. It needs the matrix from the root to an element (§15), so it is added with the document passes (B65); a pass that cannot build that matrix, such as inside a nested `<svg>`, leaves the element unrounded.
 
 ### Passes in v0.7
 
-**Path data** (B49), in the `paths` module:
-
-- `roundPath(path, decimals)` as above. Commands stay as written, so it can run before or without `minifyPath`.
-- `minifyPath(path)` writes the shortest text of the same path: relative or absolute per segment, whichever is shorter; `H` and `V` for lines along an axis, `S` and `T` where the control point is exactly the reflected one; no space before `-` or `.`, no repeated letters, arc flags joined (`a5 5 0 01 50 60`). It changes no number, so `parsePath(minifyPath(path))` draws exactly what `path` draws. `stringifyPath` stays the readable form (§13).
-- **Not removed:** segments of zero length, which draw a dot with a round or square line cap, and a line back to the start before `Z`, which changes the line join there.
+**Path data** (B49): `roundPath` and `minifyPath`, described below.
 
 **Documents** (B65), safe:
 
@@ -826,6 +825,23 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 **Documents**, context passes: removing `<metadata>`, editor namespaces and attributes (`inkscape:`, `sodipodi:`, Illustrator's `i:`), and `id` attributes that nothing in the document references.
 
+### Path data
+
+`roundPath(path, decimals)` and `minifyPath(path)` are the path passes (B49). They work on segments, as `normalizePath` does (§13), and are meant to run one after the other:
+
+```ts
+minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
+// "M10 20V30.5H20"
+```
+
+- **`roundPath`** returns a new path with the same commands, rounded as described under Precision: every point a segment writes is within half a unit of the last place of where it was. The control point that `S` or `T` reflects is computed from two rounded points and is within one and a half units, and an arc kept from collapsing ends one unit away. A rounded path rounds to itself. Places are an integer from 0 to 100, as `toFixed` takes, or a `RangeError` is thrown.
+- **`minifyPath`** writes the shortest path data of the same path. Each segment may be written absolute or relative, `L` as `H` or `V` along an axis, and `C` or `Q` as `S` or `T` where its first control point is exactly the one they imply. A letter is left out where the previous one implies it, `L` after `M` and `l` after `m` included. Numbers lose a leading zero (`.5`) and take an exponent where that is shorter (`1e-5`), unless the plain form saves a space: `1.5.0002` rather than `1.5 2e-4`. There is no space before `-`, before a second `.` after a number with a point, or after an arc flag, as both grammars allow (§13): `a5 5 0 0110 0`.
+- **The whole path, not segment by segment.** The choice of one segment changes the next one only through the letter it can leave out and through what it ends with, a letter, a flag, a number with a point or another number. `minifyPath` keeps the shortest text for each of these states, segment by segment, so the result is the shortest these forms allow; choosing each segment on its own leaves letters in that a relative moveto would have implied.
+- **No number changes.** A relative form is used only where adding its numbers back to the current point gives exactly the same numbers, with the exact sums of normalization (§13), and `S` and `T` only where the implied control point is exactly the written one. So `parsePath` of the result normalizes to what the path normalizes to, for decimals and for any double; the tests check both, and that a minified path minifies to itself. `-0` is written as `0`.
+- **Not removed:** segments of zero length, which draw a dot with a round or square line cap, and a line back to the start before `Z`, which changes the line join there.
+- **Corpus.** Over the 35,317 `d` attributes of the fixtures and icon sets, 6.88 million characters as written, `stringifyPath` writes 8.57 million, `minifyPath` 6.58 million, 4.4% less than as written, since most icons were already minified by SVGO, and no path is longer than it was written. After `roundPath` to 3 places they are 6.42 million, and to 2 places 5.48 million, 20% less. Every path, minified as it is and after rounding to 2 places, reads back as the same path.
+- **Bundle size** (§7): `roundPath` alone is about 2.1 kB minified, 1.1 kB gzipped, `minifyPath` 4.4 kB and 1.8 kB, including `normalizePath`. A bundle of `parse` alone does not change.
+
 ### Deferred
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet (§11). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
@@ -833,4 +849,4 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 ### Module
 
-Path passes live in `paths`, next to `parsePath` and `stringifyPath`. The document passes live in a new `optimize` folder, which uses `ast`, `attributes`, `colors`, `paths`, `transforms` and `geometry`, and which nothing else uses (§3).
+`roundPath` and `minifyPath` live in `paths`, next to `parsePath` and `stringifyPath`, and use only `shared`, for the exact decimal sums. The document passes live in a new `optimize` folder, which uses `ast`, `attributes`, `colors`, `paths`, `transforms` and `geometry`, and which nothing else uses (§3).
