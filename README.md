@@ -2,7 +2,7 @@
 
 **som (SVG Object Model)** is a zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects in any JavaScript runtime.
 
-> **Status: early development (0.x).** v0.6 covers parsing, serialization, tree helpers, the `style` and `class` attributes, typed attribute reads, element and attribute data for SVG 1.1 and SVG 2, finding, normalizing and replacing colors, parsing, serializing and normalizing path data, the bounds and length of paths, and reading, composing and writing transforms and applying them to path data. Until 1.0, any minor release may change the API. See [BACKLOG.md](./BACKLOG.md) for what is planned and [ARCHITECTURE.md](./ARCHITECTURE.md) for how it is built.
+> **Status: early development (0.x).** v0.7 covers parsing, serialization, tree helpers, the `style` and `class` attributes, typed attribute reads, element and attribute data for SVG 1.1 and SVG 2, finding, normalizing and replacing colors, parsing, serializing and normalizing path data, the bounds and length of paths, reading, composing and writing transforms and applying them to path data, and making path data and documents smaller without changing how they render. Until 1.0, any minor release may change the API. See [BACKLOG.md](./BACKLOG.md) for what is planned and [ARCHITECTURE.md](./ARCHITECTURE.md) for how it is built.
 
 ## Why
 
@@ -43,7 +43,7 @@ som aims to replace them with one coherent toolkit built around a single documen
 | **transforms**   | Parse, compose and apply `transform` matrices                         | v0.6    |
 | **optimization** | Rounding, compact path data, document cleanup                         | v0.7    |
 
-v0.1 to v0.6 are released. Later versions show the intended order, not dates.
+v0.1 to v0.7 are released. Later versions show the intended order, not dates.
 
 ## Install
 
@@ -176,6 +176,42 @@ stringifyPath(transformPath(parsePath("M0 0 h10 a5 5 0 0 1 0 10")!, m));
 
 parseTransform("rotate(45deg)"); // undefined: units work only in CSS
 ```
+
+Optimization is a set of passes, each its own function, so a bundle gets only the ones it imports. Rounding is never implicit: `roundPath` takes the places, and `roundPaths` keeps every point within 10⁻⁴ of the drawing, following the transforms above each path:
+
+```ts
+import {
+  applyTransforms,
+  minifyColors,
+  minifyPath,
+  minifyPaths,
+  parse,
+  parsePath,
+  removeComments,
+  roundPath,
+  roundPaths,
+  stringify,
+} from "@hexlabelposition/som";
+
+minifyPath(
+  roundPath(parsePath("M10.0042 20.0018 L10.0042 30.5 L20 30.5 Z")!, 2),
+);
+// "m10 20v10.5h10z"
+
+const document = parse(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><!-- Generator: editor -->` +
+    `<path fill="#FF0000" transform="translate(2 0)" d="M 1.23456 2.34567 L 10 10 L 1.23456 10 Z"/></svg>`,
+);
+removeComments(document);
+minifyColors(document);
+applyTransforms(document);
+roundPaths(document);
+minifyPaths(document);
+stringify(document);
+// <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="red" d="m3.235 2.346L12 10H3.235z"/></svg>
+```
+
+Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep the picture but remove what a page or an editor may read, so they are named for what they remove and never run by themselves. Browser tests compare the drawings before and after every pass in Chromium, Firefox and WebKit.
 
 ## Performance
 
