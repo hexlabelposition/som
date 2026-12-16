@@ -1,32 +1,10 @@
 import type { SvgChild, SvgElement, SvgParent } from "../ast";
 import { walk } from "../ast";
+import { keepChildren } from "./children";
 
 /** Whether a node stays: anything but a comment, or a `<!--! … -->` one. */
 const keeps = (node: SvgChild): boolean =>
   node.type !== "comment" || node.value.startsWith("!");
-
-/**
- * Removes the comments among some children and joins the texts a removed
- * comment stood between, as reading the output back would.
- */
-function removeFrom<T extends SvgChild>(children: readonly T[]): T[] {
-  const result: T[] = [];
-  let removed = false;
-  for (const node of children) {
-    if (!keeps(node)) {
-      removed = true;
-      continue;
-    }
-    const last = result.at(-1);
-    if (removed && last?.type === "text" && node.type === "text") {
-      result[result.length - 1] = { ...last, value: last.value + node.value };
-    } else {
-      result.push(node);
-    }
-    removed = false;
-  }
-  return result;
-}
 
 /**
  * Removes the comments of a document or element and of all its
@@ -47,15 +25,16 @@ function removeFrom<T extends SvgChild>(children: readonly T[]): T[] {
  * ```
  */
 export function removeComments(parent: SvgParent): void {
+  // The two branches narrow the type of `children`.
   if (parent.type === "document") {
-    parent.children = removeFrom(parent.children);
+    parent.children = keepChildren(parent.children, keeps);
   } else {
-    parent.children = removeFrom(parent.children);
+    parent.children = keepChildren(parent.children, keeps);
   }
   walk(parent, (node) => {
     if (node.type === "element") {
       const element: SvgElement = node;
-      element.children = removeFrom(element.children);
+      element.children = keepChildren(element.children, keeps);
     }
     return undefined;
   });

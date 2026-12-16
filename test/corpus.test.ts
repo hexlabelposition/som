@@ -25,6 +25,10 @@ import {
   parsePath,
   parseTransform,
   removeComments,
+  removeEditorData,
+  removeMetadata,
+  removeUnusedIds,
+  removeUnusedNamespaces,
   replaceColor,
   roundPaths,
   roundPath,
@@ -59,7 +63,9 @@ import {
 // elements have the same paths, transform matrices and colors. Rounding
 // every path with roundPaths gives a document that round-trips, and in a
 // document without transforms, moves no point of a path by more than 10⁻⁴
-// of the larger side of the viewBox.
+// of the larger side of the viewBox. The context passes give a document
+// that round-trips, in which every `href` and `url(#…)` that found an
+// element still finds it.
 
 const fixtures = fileURLToPath(new URL("fixtures/", import.meta.url));
 const modules = fileURLToPath(new URL("../node_modules/", import.meta.url));
@@ -497,6 +503,53 @@ function checkRounded(input: string): string | undefined {
   return undefined;
 }
 
+/** The ids that `href` and `url(#…)` in a document find an element for. */
+function resolvedReferences(document: SvgDocument): string[] {
+  const elements = findAll(document, isElement);
+  const ids = new Set(elements.map(({ attributes }) => attributes.id));
+  const references: string[] = [];
+  for (const { attributes } of elements) {
+    for (const [name, value] of Object.entries(attributes)) {
+      const targets = [...value.matchAll(/url\(\s*["']?#([^"')\s]+)/g)].map(
+        (match) => match[1],
+      );
+      if (
+        (name === "href" || name.endsWith(":href")) &&
+        value.startsWith("#")
+      ) {
+        targets.push(value.slice(1));
+      }
+      for (const target of targets) {
+        if (ids.has(target)) references.push(`${name}: ${String(target)}`);
+      }
+    }
+  }
+  return references;
+}
+
+/**
+ * Returns a description of the first failed check of the context passes,
+ * or `undefined` when they give a document that round-trips and in which
+ * every reference that found an element still finds it.
+ */
+function checkContext(input: string): string | undefined {
+  try {
+    const document = parse(input);
+    const copy = clone(document);
+    removeMetadata(copy);
+    removeEditorData(copy);
+    removeUnusedIds(copy);
+    removeUnusedNamespaces(copy);
+    const output = stringify(copy);
+    const reparsed = parse(output);
+    if (stringify(reparsed) !== output) return "cleaned output is not stable";
+    expect(resolvedReferences(reparsed)).toEqual(resolvedReferences(document));
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
+
 describe("fixtures", () => {
   describe.each(fixtureCorpora)("%s", (corpus) => {
     const directory = join(fixtures, corpus);
@@ -514,7 +567,8 @@ describe("fixtures", () => {
           checkPaths(input) ??
           checkTransforms(input) ??
           checkOptimized(input) ??
-          checkRounded(input),
+          checkRounded(input) ??
+          checkContext(input),
       ).toBe(undefined);
     });
   });
@@ -538,7 +592,8 @@ describe("icon sets", () => {
         checkPaths(input) ??
         checkTransforms(input) ??
         checkOptimized(input) ??
-        checkRounded(input);
+        checkRounded(input) ??
+        checkContext(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);
     }
     expect(failures).toEqual([]);

@@ -172,6 +172,11 @@ som/
 │   │   ├── transforms.ts   #   minifyTransforms
 │   │   ├── precision.ts    #   getPathPrecision
 │   │   ├── round.ts        #   roundPaths
+│   │   ├── metadata.ts     #   removeMetadata
+│   │   ├── editor.ts       #   removeEditorData
+│   │   ├── ids.ts          #   removeUnusedIds
+│   │   ├── namespaces.ts   #   removeUnusedNamespaces
+│   │   ├── children.ts     #   removing children, prefixes of names
 │   │   └── index.ts
 │   └── shared/             # helpers used by several modules (XML character rules, CSS tokenizer, number scanner, …), never exported
 ├── test/
@@ -833,7 +838,9 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 - `roundPaths`, described under Documents below too.
 
-**Documents**, context passes: removing `<metadata>`, editor namespaces and attributes (`inkscape:`, `sodipodi:`, Illustrator's `i:`), and `id` attributes that nothing in the document references.
+- `removeUnusedNamespaces`, described under Context passes below, since it is the step after them.
+
+**Documents**, context passes: `removeMetadata`, `removeEditorData` and `removeUnusedIds`, described under Context passes below.
 
 ### Path data
 
@@ -872,6 +879,25 @@ minifyTransforms(document);
 - **Linked gradients and patterns.** A gradient or pattern with `href` or `xlink:href` takes the `gradientTransform` or `patternTransform` of the element it links to when it has none of its own, so an identity there is kept, written `scale(1)`, rather than removed.
 - **Corpus.** Every fixture and icon, after `roundPaths`, round-trips, and in a document without transforms, no point of a path moves by more than 10⁻⁴ of the larger side of the `viewBox`. With it, the fixtures are 9.1% shorter and Simple Icons, written with 4 places in a 24×24 `viewBox`, 4.7%; Bootstrap Icons and Tabler Icons already have the places it keeps. Every fixture and icon, after the four other passes, is no longer than it was, round-trips, keeps only `<!--! … -->` comments and has the same elements with the same normalized paths, transform matrices and colors. Most of the saving is path data, since the icon sets are already minified: the passes make the fixtures 6.1% shorter, Tabler Icons 5.2%, Bootstrap Icons 3.4% and Simple Icons 1.5%.
 - **Bundle size** (§7): `removeComments` alone is about 0.6 kB minified, 0.3 kB gzipped, `minifyPaths` 6.4 kB and 2.6 kB, `minifyTransforms` 5.1 kB and 2.2 kB, `minifyColor` 5.4 kB and 2.5 kB, `minifyColors` 14.1 kB and 5.5 kB, most of it the color scanner and the named color table, `getPathPrecision` 0.3 kB and 0.3 kB, and `roundPaths` 15.9 kB and 6.0 kB, the sum of the path functions, the transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses. A bundle of `parse` alone does not change.
+
+### Context passes
+
+Three passes remove data that draws nothing but that someone else may read: a page that styles or scripts the file by id, a link to `file.svg#id`, or an editor that opens the file again. They take a document or an element and mutate it like the other document passes; pass the document, since a reference or namespace declaration outside an element passed in is not seen.
+
+```ts
+removeMetadata(document);
+removeEditorData(document);
+removeUnusedIds(document);
+removeUnusedNamespaces(document);
+```
+
+- **`removeMetadata`** removes every `<metadata>` element, where editors write the license, author and title as RDF. `<title>` and `<desc>` stay: screen readers use them.
+- **`removeEditorData`** removes the elements and attributes in the namespaces of Inkscape, Sodipodi, Adobe Illustrator and its extensions, Sketch and Serif (Affinity), and their declarations. A namespace is recognized by its URI, whatever its prefix, following the declarations in scope, so a prefix declared again for another URI below is kept. A prefix that a `<style>` may select by, as `[inkscape\:label]` or `inkscape|label`, is kept. Reopening the file in the editor then loses layers, guides and the like.
+- **`removeUnusedIds`** removes the `id` attributes nothing in the document refers to. An id counts as used when an `href` or `xlink:href` links to it, a `url(#…)` in any attribute or `<style>` names it, a `<style>` contains it as `#id`, as a selector or anything else, an animation's `begin` or `end` waits for it, or an ARIA relation, or an HTML attribute such as `for` inside `<foreignObject>`, lists it. It keeps the ids of `<view>` and `<symbol>`, which are only there for links from outside, and ids with anything but ASCII letters, digits, `_` and `-`, which a reference may write escaped or encoded, such as `#a\.b` in CSS. A document with a `<script>`, an event handler attribute, or a style sheet it imports with `@import` or links with `<?xml-stylesheet?>` keeps every id, since those may refer to any of them.
+- **`removeUnusedNamespaces`** is not a context pass: it removes the `xmlns:prefix` declarations that no element or attribute name in their scope uses, such as the `xmlns:rdf` and `xmlns:dc` that `removeMetadata` leaves behind, and an unused `xmlns:svg`. A declaration nobody uses draws nothing and changes nothing anyone reads. The default namespace, `xmlns`, stays.
+- **Texts are joined** where a removed element stood between two, as for comments, so the output round-trips.
+- **Corpus.** Every fixture and icon, after the context passes and `removeUnusedNamespaces`, round-trips, and every `href` and `url(#…)` that found an element still finds it. The icon sets have no metadata, editor data or unused ids; the fixtures are 28.2% shorter after all passes, against 10.4% after the safe ones, mostly from the metadata and editor data of the Inkscape files.
+- **Bundle size** (§7): `removeMetadata` alone is about 0.6 kB minified, 0.3 kB gzipped, `removeEditorData` 2.1 kB and 0.9 kB, `removeUnusedIds` 1.7 kB and 0.8 kB, `removeUnusedNamespaces` 0.7 kB and 0.4 kB.
 
 ### Deferred
 
