@@ -35,7 +35,7 @@ function minifyElement(element: SvgElement): void {
  * ```ts
  * // <svg><path d="M 10 20 L 10 30 L 15.5 30 Z"/></svg>
  * minifyPaths(document);
- * // <svg><path d="M10 20V30h5.5z"/></svg>
+ * // <svg><path d="m10 20v10h5.5z"/></svg>
  * ```
  */
 export function minifyPaths(parent: SvgParent): void {

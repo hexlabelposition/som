@@ -173,7 +173,7 @@ function applyIn(
  * ```ts
  * // <svg><path transform="translate(10 0)" d="M0 0 L10 10"/></svg>
  * applyTransforms(document);
- * // <svg><path d="M10 0 20 10"/></svg>
+ * // <svg><path d="m10 0 10 10"/></svg>
  * ```
  *
  * @throws {TypeError} If the document does not have exactly one root

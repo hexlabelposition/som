@@ -44,9 +44,11 @@ updates:
       - dependency-name: simple-icons
       - dependency-name: bootstrap-icons
       - dependency-name: "@tabler/icons"
-      # Benchmark competitors: pinned so numbers change only with the code.
+      # Benchmark and optimization competitors: pinned so numbers change only
+      # with the code.
       - dependency-name: svgson
       - dependency-name: svg-parser
+      - dependency-name: svgo
       # Spec sources: updated by hand together with src/spec/generated.
       - dependency-name: "@webref/elements"
       - dependency-name: "@webref/css"

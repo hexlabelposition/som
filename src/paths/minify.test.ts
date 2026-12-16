@@ -15,40 +15,40 @@ const normalize = (path: readonly SvgPathSegment[]): string =>
 
 describe("minifyPath", () => {
   test.each<[string, string]>([
-    ["M10 20 L30 40", "M10 20 30 40"],
-    ["M10 20 L10 30 L15.5 30", "M10 20V30h5.5"],
-    ["M0 0 L100 100 L101 101", "M0 0 100 100l1 1"],
-    ["m10 20 l5 5 l5 5", "M10 20l5 5 5 5"],
-    ["M0 0 H10 M0 0 H10", "M0 0H10M0 0H10"],
-    ["M1 2 L3 4 Z m1 1", "M1 2 3 4zM2 3"],
+    ["M10 20 L30 40", "m10 20 20 20"],
+    ["M10 20 L10 30 L15.5 30", "m10 20v10h5.5"],
+    ["M0 0 L100 100 L101 101", "m0 0 100 100 1 1"],
+    ["m10 20 l5 5 l5 5", "m10 20 5 5 5 5"],
+    ["M0 0 H10 M0 0 H10", "m0 0h10M0 0h10"],
+    ["M1 2 L3 4 Z m1 1", "m1 2 2 2zm1 1"],
   ])("writes %s as %s", (input, output) => {
     expect(minify(input)).toBe(output);
   });
 
   describe("numbers", () => {
     test.each<[string, string]>([
-      ["M0.5 -0.5", "M.5-.5"],
-      ["M1.5 0.5", "M1.5.5"],
-      ["M1 0.5", "M1 .5"],
-      ["M1000000 0.00001", "M1e6 1e-5"],
-      ["M100 0.001", "M100 .001"],
-      ["M1.5 0.0002", "M1.5.0002"],
-      ["M1.5 0.00002", "M1.5 2e-5"],
-      ["M1.5 -0.0002", "M1.5-2e-4"],
-      ["M1.5e-7 0.5", "M1.5e-7 .5"],
-      ["M1e21 0", "M1e21 0"],
+      ["M0.5 -0.5", "m.5-.5"],
+      ["M1.5 0.5", "m1.5.5"],
+      ["M1 0.5", "m1 .5"],
+      ["M1000000 0.00001", "m1e6 1e-5"],
+      ["M100 0.001", "m100 .001"],
+      ["M1.5 0.0002", "m1.5.0002"],
+      ["M1.5 0.00002", "m1.5 2e-5"],
+      ["M1.5 -0.0002", "m1.5-2e-4"],
+      ["M1.5e-7 0.5", "m1.5e-7 .5"],
+      ["m1e21 0", "m1e21 0"],
     ])("writes %s as %s", (input, output) => {
       expect(minify(input)).toBe(output);
     });
 
     test("does not round", () => {
-      expect(minify("M0.1234567890123 0")).toBe("M.1234567890123 0");
+      expect(minify("M0.1234567890123 0")).toBe("m.1234567890123 0");
     });
   });
 
   describe("relative or absolute", () => {
     test("chooses the shorter", () => {
-      expect(minify("M100 100 L101 101 L5 5")).toBe("M100 100l1 1L5 5");
+      expect(minify("M100 100 L101 101 L5 5")).toBe("m100 100 1 1L5 5");
     });
 
     test("is relative only when the numbers read back exactly", () => {
@@ -62,51 +62,51 @@ describe("minifyPath", () => {
     });
 
     test("starts after Z from the start of the subpath", () => {
-      expect(minify("M100 100 L200 100 Z L101 101")).toBe("M100 100H200zl1 1");
+      expect(minify("M100 100 L200 100 Z L101 101")).toBe("m100 100h100zl1 1");
     });
   });
 
   describe("shorthand commands", () => {
     test("write lines along an axis as H and V", () => {
-      expect(minify("M100 100 L100 200 L300 200")).toBe("M100 100V200H300");
+      expect(minify("M100 100 L100 200 L300 200")).toBe("m100 100v100h200");
     });
 
     test("write a reflected cubic control point as S", () => {
       expect(minify("M0 0 C10 10 20 10 30 0 C40 -10 50 -10 60 0")).toBe(
-        "M0 0C10 10 20 10 30 0S50-10 60 0",
+        "m0 0c10 10 20 10 30 0s20-10 30 0",
       );
     });
 
     test("write a cubic curve starting at the current point as S", () => {
-      expect(minify("M0 0 L10 0 C10 0 20 10 30 0")).toBe("M0 0H10S20 10 30 0");
+      expect(minify("M0 0 L10 0 C10 0 20 10 30 0")).toBe("m0 0h10s10 10 20 0");
     });
 
     test("write a reflected quadratic control point as T", () => {
       expect(minify("M0 0 Q1 1 2 0 Q3 -1 4 0 Q5 1 6 0")).toBe(
-        "M0 0Q1 1 2 0T4 0 6 0",
+        "m0 0q1 1 2 0t2 0 2 0",
       );
     });
 
     test("keep a control point that is not reflected", () => {
       expect(minify("M0 0 C10 10 20 10 30 0 C40 -9 50 -10 60 0")).toBe(
-        "M0 0C10 10 20 10 30 0 40-9 50-10 60 0",
+        "m0 0c10 10 20 10 30 0 10-9 20-10 30 0",
       );
     });
   });
 
   describe("arcs", () => {
     test("join their flags with each other and the next number", () => {
-      expect(minify("M0 0 A5 5 0 0 1 10 0")).toBe("M0 0A5 5 0 0110 0");
-      expect(minify("M0 0 A5 5 0 1 0 0.5 -0.5")).toBe("M0 0A5 5 0 10.5-.5");
+      expect(minify("M0 0 A5 5 0 0 1 10 0")).toBe("m0 0a5 5 0 0110 0");
+      expect(minify("M0 0 A5 5 0 1 0 0.5 -0.5")).toBe("m0 0a5 5 0 10.5-.5");
     });
 
     test("keep a space between the rotation and the flags", () => {
-      expect(minify("M0 0 A5 5 0.5 1 1 10 0")).toBe("M0 0A5 5 .5 1110 0");
+      expect(minify("M0 0 A5 5 0.5 1 1 10 0")).toBe("m0 0a5 5 .5 1110 0");
     });
 
     test("may be relative", () => {
       expect(minify("M100 100 A5 5 0 0 1 110 100")).toBe(
-        "M100 100a5 5 0 0110 0",
+        "m100 100a5 5 0 0110 0",
       );
     });
   });
@@ -114,7 +114,7 @@ describe("minifyPath", () => {
   test("leaves out a letter a relative moveto implies", () => {
     // Writing the moveto absolute is as short, but the line after it would
     // then need its own letter.
-    expect(minify("M10 10 L20 20 m1 1 l1 1")).toBe("M10 10 20 20m1 1 1 1");
+    expect(minify("M10 10 L20 20 m1 1 l1 1")).toBe("m10 10 10 10m1 1 1 1");
   });
 
   test("returns an empty string for an empty path", () => {

@@ -17,7 +17,7 @@ const document = (root: SvgElement): SvgDocument => ({
 
 const d = "M0 0 L10 10";
 const transform = "translate(10 0)";
-const applied = "M10 0 20 10";
+const applied = "m10 0 10 10";
 
 /** Applies the transforms of a root and returns the first path under it. */
 function apply(root: SvgElement): SvgElement | undefined {
@@ -47,7 +47,7 @@ describe("applyTransforms", () => {
     const root = element("svg", {}, [
       path({ transform: "scale(2)", d: "M0 0 A5 5 0 0 1 10 0" }),
     ]);
-    expect(apply(root)?.attributes).toEqual({ d: "M0 0A10 10 0 0120 0" });
+    expect(apply(root)?.attributes).toEqual({ d: "m0 0a10 10 0 0120 0" });
   });
 
   test("keeps the order of the other attributes", () => {

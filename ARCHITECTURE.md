@@ -365,6 +365,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 | Browser tests                     | Vitest browser mode with Playwright: Chromium, Firefox, WebKit                                  |
 | Property-based tests              | fast-check                                                                                      |
 | Benchmarks                        | `vitest bench` (Tinybench), sequential, one worker, vs svgson and svg-parser                    |
+| Optimization comparison           | `bun run optimize:compare`: sizes of the optimization passes vs SVGO on the corpus (§16)        |
 | Bundle size                       | `bun run size`: `bun build --minify` and `node:zlib` gzip, one entry per export of `dist/`      |
 | Lint                              | ESLint 10 + typescript-eslint, eslint-config-prettier, `eslint.config.ts` via jiti              |
 | Format                            | Prettier, including a separate Markdown check                                                   |
@@ -401,7 +402,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 - **Runtime dependencies:** none.
 - **GitHub Actions:** pinned to commit SHAs, updated weekly by Dependabot with a 7-day cooldown.
 - **Tooling** (tsdown, vitest, eslint, …): caret ranges (`^`), `bun.lock` committed. Exception: TypeScript uses a tilde range (`~`), because typescript-eslint supports only specific TypeScript minor versions. Updated weekly by Dependabot as one grouped pull request with a 7-day cooldown; TypeScript minor and major updates are ignored and done by hand.
-- **Anything that affects test or benchmark results or generated data** - benchmark competitors (svgson, svg-parser), icon sets and spec sources (§11) - is pinned to **exact versions**, so snapshots and benchmark numbers change only when the code changes. Dependabot ignores these packages; they are updated by hand.
+- **Anything that affects test or benchmark results or generated data** - benchmark and optimization competitors (svgson, svg-parser, SVGO), icon sets and spec sources (§11) - is pinned to **exact versions**, so snapshots and benchmark numbers change only when the code changes. Dependabot ignores these packages; they are updated by hand.
 - **`@types/node`** follows the minimum supported Node.js version (§9), so its major updates are ignored by Dependabot and done by hand when the minimum changes.
 - **Docker images** in workflows (actionlint, Playwright) are pinned to digests and updated by hand.
 - **Runners** are pinned to an Ubuntu version, `ubuntu-24.04`, not `ubuntu-latest`, so a new image never changes CI unannounced. It is the version the Playwright image is built on (`noble`), and both are updated together by hand.
@@ -817,7 +818,7 @@ A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `back
 
 - **Context passes are separate.** Passes that are safe on their own but can break a page that uses the file, such as removing `<metadata>`, editor data or unused `id` attributes, are named for what they remove and say in their TSDoc what they can break. They will never be part of a default preset.
 - **When unsure, do nothing.** A pass that cannot tell whether a change is safe leaves the element alone rather than guess, as the colors module leaves selectors unresolved (A22). In particular, a pass that depends on which styles apply skips any document with a `<style>` element that may set them, since selectors are not matched (§12), and passes that change the tree skip `<script>`, event handler attributes and `xml:space="preserve"` content.
-- **Checked by pixels.** Browser tests draw every corpus file before and after each safe pass to a canvas in Chromium, Firefox and WebKit and compare the pixels, with a tolerance B65 fixes from the rounding the pass uses. The same tests compare the size and the pixels of som's output with SVGO's (B65). Unit and property tests check each pass as for the other modules.
+- **Checked by pixels.** Browser tests draw documents before and after the passes as images to a 128×128 canvas in Chromium, Firefox and WebKit and compare the pixels (see Checked by pixels below). Unit and property tests check each pass as for the other modules.
 
 ### Precision
 
@@ -850,11 +851,11 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 ```ts
 minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
-// "M10 20V30.5H20"
+// "m10 20v10.5h10"
 ```
 
 - **`roundPath`** returns a new path with the same commands, rounded as described under Precision: every point a segment writes is within half a unit of the last place of where it was. The control point that `S` or `T` reflects is computed from two rounded points and is within one and a half units, and an arc kept from collapsing ends one unit away. A rounded path rounds to itself. Places are an integer from 0 to 100, as `toFixed` takes, or a `RangeError` is thrown.
-- **`minifyPath`** writes the shortest path data of the same path. Each segment may be written absolute or relative, `L` as `H` or `V` along an axis, and `C` or `Q` as `S` or `T` where its first control point is exactly the one they imply. A letter is left out where the previous one implies it, `L` after `M` and `l` after `m` included. Numbers lose a leading zero (`.5`) and take an exponent where that is shorter (`1e-5`), unless the plain form saves a space: `1.5.0002` rather than `1.5 2e-4`. There is no space before `-`, before a second `.` after a number with a point, or after an arc flag, as both grammars allow (§13): `a5 5 0 0110 0`.
+- **`minifyPath`** writes the shortest path data of the same path. Each segment may be written absolute or relative, `L` as `H` or `V` along an axis, and `C` or `Q` as `S` or `T` where its first control point is exactly the one they imply. A letter is left out where the previous one implies it, `L` after `M` and `l` after `m` included. Numbers lose a leading zero (`.5`) and take an exponent where that is shorter (`1e-5`), unless the plain form saves a space: `1.5.0002` rather than `1.5 2e-4`. There is no space before `-`, before a second `.` after a number with a point, or after an arc flag, as both grammars allow (§13): `a5 5 0 0110 0`. Of two forms that are as long, the relative one is chosen, the first `m` included: the bytes are the same, and relative numbers repeat more, so gzip makes them shorter, by 0.3 to 1.2 percentage points over the absolute ones on the corpora.
 - **The whole path, not segment by segment.** The choice of one segment changes the next one only through the letter it can leave out and through what it ends with, a letter, a flag, a number with a point or another number. `minifyPath` keeps the shortest text for each of these states, segment by segment, so the result is the shortest these forms allow; choosing each segment on its own leaves letters in that a relative moveto would have implied.
 - **No number changes.** A relative form is used only where adding its numbers back to the current point gives exactly the same numbers, with the exact sums of normalization (§13), and `S` and `T` only where the implied control point is exactly the written one. So `parsePath` of the result normalizes to what the path normalizes to, for decimals and for any double; the tests check both, and that a minified path minifies to itself. `-0` is written as `0`.
 - **Not removed:** segments of zero length, which draw a dot with a round or square line cap, and a line back to the start before `Z`, which changes the line join there.
@@ -902,10 +903,32 @@ removeUnusedNamespaces(document);
 - **Corpus.** Every fixture and icon, after the context passes and `removeUnusedNamespaces`, round-trips, and every `href` and `url(#…)` that found an element still finds it. The icon sets have no metadata, editor data or unused ids; the fixtures are 28.2% shorter after all passes, against 10.4% after the safe ones, mostly from the metadata and editor data of the Inkscape files.
 - **Bundle size** (§7): `removeMetadata` alone is about 0.6 kB minified, 0.3 kB gzipped, `removeEditorData` 2.1 kB and 0.9 kB, `removeUnusedIds` 1.7 kB and 0.8 kB, `removeUnusedNamespaces` 0.7 kB and 0.4 kB.
 
+### Checked by pixels
+
+`test/render.test.ts` runs in the browser projects only. It draws each document as an image, from a `Blob` URL, to a 128×128 canvas, before and after every pass, safe and context ones, and compares the two (B65):
+
+- **The measure.** The largest difference of one channel, averaged over blocks of 4×4 pixels, must stay within 32 of 255, an eighth of the range. Single pixels are a poor measure: browsers compute the coverage of a pixel from a few rows of samples, so an edge that moves by a hundredth of a pixel across a row of samples changes a line of pixels by up to a quarter, as rounding to `getPathPrecision` does. Averaged over a block, that stays below 16 on the corpus; rounding ten times coarser goes over 32 in one file of twenty, and a hundred times coarser in one of six, up to 236.
+- **The corpus.** Every fixture and every 20th icon of each set, about 600 files, drawn in up to 7 seconds per browser. The passes that change no number, such as `minifyPaths`, draw exactly the same pixels; all the difference comes from rounding. Files with `<foreignObject>` are left out: Chromium does not let a canvas be read after drawing such an image.
+- **Random documents.** No path in the corpus has a `transform` of its own, so 100 random closed shapes of lines, curves and arcs per run, with random translations, scales and rotations on the path and on its group, are drawn the same way. They exercise `applyTransforms`, `minifyTransforms` and `roundPaths` under a matrix.
+
+### Compared with SVGO
+
+`bun run optimize:compare` builds the package and writes every corpus file as it is, after the passes that draw the same, after all passes, and after SVGO 4.1.0 with its default preset, pinned like the benchmark competitors (§8):
+
+| Corpus (files)         | As written | som, safe passes | som, all passes | SVGO 4, default preset |
+| ---------------------- | ---------- | ---------------- | --------------- | ---------------------- |
+| Fixtures (11)          | 14.2 kB    | −18.0%           | −34.3%          | −53.7%                 |
+| Simple Icons (3466)    | 4993 kB    | −4.7%            | −4.7%           | −10.3%                 |
+| Bootstrap Icons (2078) | 1245 kB    | −3.4%            | −3.4%           | −0.9%                  |
+| Tabler Icons (6238)    | 3649 kB    | −9.1%            | −9.1%           | −17.6%                 |
+
+Gzipped, som saves 12.0%, 3.6%, 0.4% and 2.3%, all passes 28.0% of the fixtures, and SVGO 40.7%, 9.7%, 1.3% and 5.9%. SVGO is ahead mostly through what som defers: it removes whitespace between elements, the XML declaration and attributes with their default value, such as `fill="none"` on a path in a group with `fill="none"`, converts shapes to paths and merges paths. Some of its default passes are context passes in the sense above that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO.
+
 ### Deferred
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet (§11). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
-- **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own.
+- **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own. Whitespace between elements is most of what SVGO saves over som on the fixtures.
+- **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
 
 ### Module
 

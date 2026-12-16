@@ -1,0 +1,292 @@
+import fc from "fast-check";
+import { describe, expect, test } from "vitest";
+import {
+  applyTransforms,
+  getRoot,
+  minifyColors,
+  minifyPaths,
+  minifyTransforms,
+  parse,
+  removeComments,
+  removeEditorData,
+  removeMetadata,
+  removeUnusedIds,
+  removeUnusedNamespaces,
+  roundPaths,
+  stringify,
+  stringifyPath,
+  type SvgDocument,
+  type SvgPathSegment,
+} from "../src";
+
+// Pixel check from ARCHITECTURE §16: every optimization pass draws the same
+// picture. Corpus files and random documents are drawn as images to a
+// canvas before and after the passes, in Chromium, Firefox and WebKit, and
+// the pixels compared. In Node.js, without a canvas, the tests are skipped.
+
+declare global {
+  interface ImportMeta {
+    glob(
+      patterns: string[],
+      options: { query: "?raw"; import: "default"; exhaustive: true },
+    ): Record<string, () => Promise<string>>;
+  }
+}
+
+// The library and its tests have no DOM types; the globals are typed here.
+interface Context {
+  drawImage(image: unknown, x: number, y: number, w: number, h: number): void;
+  getImageData(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ): { data: Uint8ClampedArray };
+}
+interface Canvas {
+  width: number;
+  height: number;
+  getContext(id: "2d"): Context | null;
+}
+interface Picture {
+  src: string;
+  decode(): Promise<void>;
+}
+const browser = globalThis as {
+  document?: { createElement(name: "canvas"): Canvas };
+  Image?: new () => Picture;
+  Blob?: new (parts: string[], options: { type: string }) => unknown;
+  URL: {
+    createObjectURL(blob: unknown): string;
+    revokeObjectURL(url: string): void;
+  };
+};
+
+/** The side of the square every document is drawn into, in pixels. */
+const side = 128;
+
+/** Draws an SVG document as an image and returns its RGBA pixels. */
+async function draw(svg: string): Promise<Uint8ClampedArray> {
+  const { document, Image, Blob } = browser;
+  if (document === undefined || Image === undefined || Blob === undefined) {
+    throw new Error("No canvas");
+  }
+  const url = browser.URL.createObjectURL(
+    new Blob([svg], { type: "image/svg+xml" }),
+  );
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = side;
+    canvas.height = side;
+    const context = canvas.getContext("2d");
+    if (context === null) throw new Error("No canvas");
+    context.drawImage(image, 0, 0, side, side);
+    return context.getImageData(0, 0, side, side).data;
+  } finally {
+    browser.URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Writes a document with the root drawn at the size of the canvas, so that
+ * images without a size of their own draw in every browser.
+ */
+function sized(document: SvgDocument): string {
+  const root = getRoot(document);
+  root.attributes.width = String(side);
+  root.attributes.height = String(side);
+  return stringify(document);
+}
+
+/** The side of the blocks whose average colors are compared, in pixels. */
+const block = 4;
+
+/**
+ * Returns the largest difference of one channel between two drawings,
+ * averaged over blocks of 4×4 pixels, from 0 to 255.
+ *
+ * Browsers compute the coverage of a pixel from a few rows of samples, so
+ * an edge that moves by a hundredth of a pixel across a row of samples
+ * changes a line of pixels by up to a quarter; averaged over a block, that
+ * stays small, while a shape that moves, grows or disappears does not.
+ */
+function difference(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
+  let largest = 0;
+  for (let top = 0; top < side; top += block) {
+    for (let left = 0; left < side; left += block) {
+      for (let channel = 0; channel < 4; channel++) {
+        let sum = 0;
+        for (let y = top; y < top + block; y++) {
+          for (let x = left; x < left + block; x++) {
+            const index = (y * side + x) * 4 + channel;
+            sum += (a[index] ?? 0) - (b[index] ?? 0);
+          }
+        }
+        largest = Math.max(largest, Math.abs(sum) / (block * block));
+      }
+    }
+  }
+  return largest;
+}
+
+/** Every optimization pass, safe and context ones, in a useful order. */
+function optimize(document: SvgDocument): void {
+  removeMetadata(document);
+  removeEditorData(document);
+  removeUnusedIds(document);
+  removeComments(document);
+  minifyColors(document);
+  applyTransforms(document);
+  roundPaths(document);
+  minifyPaths(document);
+  minifyTransforms(document);
+  removeUnusedNamespaces(document);
+}
+
+const files = import.meta.glob(
+  [
+    "./fixtures/*/*.svg",
+    "../node_modules/simple-icons/icons/*.svg",
+    "../node_modules/bootstrap-icons/icons/*.svg",
+    "../node_modules/@tabler/icons/icons/*/*.svg",
+  ],
+  // `exhaustive` reads node_modules too, where the icon sets are.
+  { query: "?raw", import: "default", exhaustive: true },
+);
+
+/**
+ * The files drawn: every fixture, and every 20th icon of each set, which
+ * keeps a run within a minute in each browser.
+ */
+const sample = Object.keys(files)
+  .sort()
+  .filter((name, index) => name.includes("/fixtures/") || index % 20 === 0);
+
+/**
+ * The largest difference `difference` allows: an eighth of the range. The
+ * passes stay below 16 on the corpus; rounding paths ten times coarser than
+ * `getPathPrecision` gives goes over it in one file of twenty, and a hundred
+ * times coarser in one of six, up to 236.
+ */
+const tolerance = 32;
+
+/** Decimals from 10 to 90 with up to 3 places, inside a 100×100 drawing. */
+const coordinate = fc
+  .integer({ min: 10_000, max: 90_000 })
+  .map((value) => value / 1000);
+
+/** A random closed shape of lines, curves and arcs. */
+const shape: fc.Arbitrary<SvgPathSegment[]> = fc
+  .tuple(
+    fc.record({ x: coordinate, y: coordinate }),
+    fc.array(
+      fc.oneof(
+        fc.record({
+          type: fc.constant("L" as const),
+          x: coordinate,
+          y: coordinate,
+        }),
+        fc.record({
+          type: fc.constant("C" as const),
+          x1: coordinate,
+          y1: coordinate,
+          x2: coordinate,
+          y2: coordinate,
+          x: coordinate,
+          y: coordinate,
+        }),
+        fc.record({
+          type: fc.constant("A" as const),
+          rx: coordinate,
+          ry: coordinate,
+          rotation: fc.integer({ min: 0, max: 359 }),
+          largeArc: fc.boolean(),
+          sweep: fc.boolean(),
+          x: coordinate,
+          y: coordinate,
+        }),
+      ),
+      { minLength: 2, maxLength: 6 },
+    ),
+  )
+  .map(([start, rest]) => [
+    { type: "M" as const, ...start },
+    ...rest,
+    { type: "Z" as const },
+  ]);
+
+/** A transform that keeps a shape mostly inside the drawing. */
+const transform = fc.oneof(
+  fc
+    .tuple(fc.integer({ min: -10, max: 10 }), fc.integer({ min: -10, max: 10 }))
+    .map(([x, y]) => `translate(${String(x)} ${String(y)})`),
+  fc
+    .tuple(fc.integer({ min: 5, max: 12 }), fc.integer({ min: 5, max: 12 }))
+    .map(
+      ([x, y]) =>
+        `translate(50 50) scale(${String(x / 10)} ${String(y / 10)}) translate(-50 -50)`,
+    ),
+  fc
+    .integer({ min: -30, max: 30 })
+    .map((angle) => `rotate(${String(angle)} 50 50)`),
+  fc.constant("matrix(1, 0, 0, 1, 0.5, -0.5)"),
+);
+
+describe.skipIf(browser.document === undefined)(
+  "optimization in a browser",
+  () => {
+    test(
+      "draws a sample of the corpus the same",
+      { timeout: 120_000 },
+      async () => {
+        let drawn = 0;
+        for (const name of sample) {
+          const input = await files[name]?.();
+          // Chromium does not let a canvas be read after drawing an SVG image
+          // with <foreignObject>.
+          if (input === undefined || input.includes("<foreignObject")) continue;
+          const document = parse(input);
+          optimize(document);
+          const value = difference(
+            await draw(sized(parse(input))),
+            await draw(sized(document)),
+          );
+          expect(value, name).toBeLessThanOrEqual(tolerance);
+          drawn++;
+        }
+        expect(drawn).toBeGreaterThan(500);
+      },
+    );
+
+    test(
+      "draws random shapes with transforms the same",
+      { timeout: 120_000 },
+      async () => {
+        await fc.assert(
+          fc.asyncProperty(
+            shape,
+            transform,
+            transform,
+            async (path, outer, own) => {
+              const input =
+                `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+                `<g transform="${outer}"><path fill="#000" fill-rule="evenodd"` +
+                ` transform="${own}" d="${stringifyPath(path)}"/></g></svg>`;
+              const document = parse(input);
+              optimize(document);
+              const value = difference(
+                await draw(sized(parse(input))),
+                await draw(sized(document)),
+              );
+              expect(value, stringify(document)).toBeLessThanOrEqual(tolerance);
+            },
+          ),
+          { numRuns: 100 },
+        );
+      },
+    );
+  },
+);

@@ -40,7 +40,7 @@ const icon = (...children: SvgNode[]) =>
 describe("roundPaths", () => {
   test("rounds to the places of the drawing and minifies", () => {
     expect(paths(round(icon(element("path", { d }))))).toEqual([
-      "M1.235 2.346 3 4",
+      "m1.235 2.346L3 4",
     ]);
   });
 
@@ -48,7 +48,7 @@ describe("roundPaths", () => {
     const root = element("svg", { width: "1000px", height: "500" }, [
       element("path", { d }),
     ]);
-    expect(paths(round(root))).toEqual(["M1.23 2.35 3 4"]);
+    expect(paths(round(root))).toEqual(["m1.23 2.35L3 4"]);
   });
 
   test("keeps more places inside a scale", () => {
@@ -59,8 +59,8 @@ describe("roundPaths", () => {
       element("switch", {}, [element("path", { d, transform: "scale(0.1)" })]),
     );
     expect(paths(round(root))).toEqual([
-      "M1.2346 2.3457 3 4",
-      "M1.23 2.35 3 4",
+      "m1.2346 2.3457L3 4",
+      "m1.23 2.35L3 4",
     ]);
   });
 
@@ -153,6 +153,6 @@ describe("roundPaths", () => {
       element("style", {}, [{ type: "text", value: ".a { fill: red }" }]),
       element("path", { d }),
     );
-    expect(paths(round(root))).toEqual(["M1.235 2.346 3 4"]);
+    expect(paths(round(root))).toEqual(["m1.235 2.346L3 4"]);
   });
 });

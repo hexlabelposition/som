@@ -22,10 +22,10 @@ describe("minifyPaths", () => {
     minifyPaths(svg);
     expect(svg).toEqual(
       element("svg", {}, [
-        element("path", { d: "M10 20V30h5.5z" }),
+        element("path", { d: "m10 20v10h5.5z" }),
         element("font", {}, [
-          element("glyph", { d: "M0 0 .5.5" }),
-          element("missing-glyph", { d: "M0 0 .5.5" }),
+          element("glyph", { d: "m0 0 .5.5" }),
+          element("missing-glyph", { d: "m0 0 .5.5" }),
         ]),
       ]),
     );
@@ -34,12 +34,12 @@ describe("minifyPaths", () => {
   test("minifies the element itself", () => {
     const path = element("path", { d: "M 1 2 L 3 4" });
     minifyPaths(path);
-    expect(path.attributes.d).toBe("M1 2 3 4");
+    expect(path.attributes.d).toBe("m1 2 2 2");
   });
 
   test.each<[string, SvgElement]>([
     ["invalid path data", element("path", { d: "M 1 2 X" })],
-    ["path data that is as short", element("path", { d: "M1 2 3 4" })],
+    ["path data that is as short", element("path", { d: "m1 2 2 2" })],
     ["a prefixed element", element("svg:path", { d: "M 1 2 L 3 4" })],
     ["another element", element("animateMotion", { d: "M 1 2 L 3 4" })],
   ])("leaves %s", (_, node) => {

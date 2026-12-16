@@ -122,8 +122,9 @@ function formsOf(path: readonly SvgNormalizedPathSegment[]): Form[][] {
   let previous: SvgNormalizedPathSegment | undefined;
 
   /**
-   * The absolute form of a command and, when adding each difference back to
-   * the current point gives exactly the same number, the relative one.
+   * The forms of a command: the relative one, when adding each difference
+   * back to the current point gives exactly the same number, first, so that
+   * it wins a tie, and the absolute one.
    */
   const forms = (
     letter: string,
@@ -144,7 +145,7 @@ function formsOf(path: readonly SvgNormalizedPathSegment[]): Form[][] {
       if (addExact(origin, difference) !== value) return [absolute];
       tokens.push(formatNumber(difference, axis));
     }
-    return [absolute, { letter: letter.toLowerCase(), tokens }];
+    return [{ letter: letter.toLowerCase(), tokens }, absolute];
   };
 
   for (const segment of path) {
@@ -252,7 +253,7 @@ interface Step {
  * written without a leading zero and with an exponent where that is
  * shorter; a letter is left out where it repeats; there is no space before
  * `-`, before a second `.` or after an arc flag:
- * `M0 0 10 10 20 0h-.5a5 5 0 015 5z`. No number is rounded and a form is
+ * `m0 0 10 10L20 0h-.5a5 5 0 015 5z`. No number is rounded and a form is
  * chosen only when it reads back as exactly the same point, so `parsePath`
  * of the result normalizes to what the path normalizes to (ARCHITECTURE
  * §16). Round first with `roundPath` to make it shorter still.
@@ -263,7 +264,7 @@ interface Step {
  * @example
  * ```ts
  * minifyPath(parsePath("M10 20 L10 30 L15.5 30 C15.5 30 20 35 25 30")!);
- * // "M10 20V30h5.5S20 35 25 30"
+ * // "m10 20v10h5.5s4.5 5 9.5 0"
  * ```
  *
  * @throws {TypeError} If the first segment is not `M` or `m`, a segment has
@@ -284,7 +285,8 @@ export function minifyPath(path: readonly SvgPathSegment[]): string {
       const separator = key.indexOf("|");
       const implicit = key.slice(0, separator);
       const last = key.slice(separator + 1) as Last;
-      // On a tie, the first form wins: the absolute full command.
+      // On a tie, the first form wins: the relative one, whose repeated
+      // numbers compress better with gzip.
       for (const form of candidates) {
         const written = render(form, implicit, last);
         const nextKey = `${implicitAfter(form.letter)}|${written.last}`;

@@ -46,6 +46,7 @@
     "bench": "bun run build && vitest bench --run --config vitest.bench.config.ts --reporter=verbose",
     "bench:bun": "bun --bun run bench",
     "size": "bun run build && bun scripts/size/index.ts",
+    "optimize:compare": "bun run build && bun scripts/optimize/compare.ts",
     "spec:generate": "bun scripts/generate-spec/index.ts",
     "spec:check": "bun scripts/generate-spec/index.ts --check",
     "check": "bun run lint && bun run format:check && bun run docs:check && bun run typecheck && bun run spec:check && bun run test && bun run build && npm pack --dry-run"
@@ -71,6 +72,7 @@
     "publint": "^0.3.25",
     "simple-icons": "16.35.0",
     "svg-parser": "2.1.0",
+    "svgo": "4.1.0",
     "svgson": "5.3.1",
     "tsdown": "^0.23.2",
     "typescript": "~6.0.3",

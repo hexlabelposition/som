@@ -119,7 +119,7 @@ function roundIn(
  * ```ts
  * // <svg viewBox="0 0 24 24"><path d="M1.23456 2 L3 4"/><g transform="scale(10)"><path d="M1.23456 2"/></g></svg>
  * roundPaths(document);
- * // <svg viewBox="0 0 24 24"><path d="M1.235 2 3 4"/><g transform="scale(10)"><path d="M1.2346 2"/></g></svg>
+ * // <svg viewBox="0 0 24 24"><path d="m1.235 2L3 4"/><g transform="scale(10)"><path d="m1.2346 2"/></g></svg>
  * ```
  *
  * @throws {TypeError} If the document does not have exactly one root
