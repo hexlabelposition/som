@@ -36,6 +36,7 @@ import {
   stringifyPath,
   stringifyTransform,
   transformPath,
+  applyTransforms,
   type SvgColor,
   type SvgColorUse,
   type SvgDocument,
@@ -550,6 +551,44 @@ function checkContext(input: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Returns a description of the first failed check of applyTransforms, or
+ * `undefined` when it gives a document that round-trips, in which each
+ * path it changed has lost its transform and has the path data of the old
+ * one drawn through it, and every other element is as it was.
+ */
+function checkApplied(input: string): string | undefined {
+  try {
+    const document = parse(input);
+    const copy = clone(document);
+    applyTransforms(copy);
+    const output = stringify(copy);
+    const reparsed = parse(output);
+    if (stringify(reparsed) !== output) return "applied output is not stable";
+    const before = findAll(document, isElement);
+    const after = findAll(reparsed, isElement);
+    for (const [index, element] of after.entries()) {
+      const original = before[index];
+      if (original === undefined) return "an element is missing";
+      const { attributes } = element;
+      if (attributes.transform === original.attributes.transform) {
+        expect(attributes).toEqual(original.attributes);
+        continue;
+      }
+      const functions = parseTransform(original.attributes.transform ?? "");
+      const path = parsePath(original.attributes.d ?? "");
+      if (attributes.transform !== undefined || !functions || !path) {
+        return `transform changed: ${String(original.attributes.transform)}`;
+      }
+      const expected = transformPath(path, getTransformMatrix(functions));
+      expect(pathOf(attributes.d)).toBe(stringifyPath(expected));
+    }
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
+
 describe("fixtures", () => {
   describe.each(fixtureCorpora)("%s", (corpus) => {
     const directory = join(fixtures, corpus);
@@ -568,7 +607,8 @@ describe("fixtures", () => {
           checkTransforms(input) ??
           checkOptimized(input) ??
           checkRounded(input) ??
-          checkContext(input),
+          checkContext(input) ??
+          checkApplied(input),
       ).toBe(undefined);
     });
   });
@@ -593,7 +633,8 @@ describe("icon sets", () => {
         checkTransforms(input) ??
         checkOptimized(input) ??
         checkRounded(input) ??
-        checkContext(input);
+        checkContext(input) ??
+        checkApplied(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);
     }
     expect(failures).toEqual([]);

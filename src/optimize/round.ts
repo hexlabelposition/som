@@ -1,11 +1,6 @@
 import type { SvgDocument, SvgElement, SvgNode } from "../ast";
-import { findAll, getRoot, isElement } from "../ast";
-import {
-  getLength,
-  getViewBox,
-  parseStyle,
-  type SvgViewBox,
-} from "../attributes";
+import { getRoot } from "../ast";
+import { getLength, getViewBox, type SvgViewBox } from "../attributes";
 import { minifyPath, parsePath, roundPath } from "../paths";
 import {
   getTransformMatrix,
@@ -14,39 +9,16 @@ import {
   type SvgMatrix,
 } from "../transforms";
 import { getPathPrecision } from "./precision";
-
-/**
- * Elements whose children are drawn in their own coordinates, through their
- * `transform` only. Any other element, such as `<defs>`, `<symbol>`,
- * `<marker>`, `<pattern>`, `<clipPath>`, `<mask>` or a nested `<svg>`, may
- * draw its children elsewhere or at another scale, so paths inside it are
- * left as they are.
- */
-const containers: ReadonlySet<string> = new Set(["g", "a", "switch"]);
-
-/**
- * CSS properties that move or scale an element besides its `transform`
- * attribute.
- */
-const movingProperties: ReadonlySet<string> = new Set([
-  "transform",
-  "translate",
-  "rotate",
-  "scale",
-  "zoom",
-  "offset",
-  "offset-path",
-  "offset-distance",
-  "offset-anchor",
-  "offset-position",
-  "offset-rotate",
-]);
-
-/** Animations that move or scale the element they are in. */
-const movingAnimations: ReadonlySet<string> = new Set([
-  "animateTransform",
-  "animateMotion",
-]);
+import {
+  containers,
+  isLinked,
+  isStyledToMove,
+  linkedIds,
+  mentions,
+  movingAnimations,
+  movingProperties,
+  styleSheets,
+} from "./tree";
 
 /**
  * Returns the drawing a path is rounded against: the `viewBox` of the root,
@@ -70,37 +42,6 @@ function drawingOf(root: SvgElement): SvgViewBox | undefined {
 }
 
 /**
- * Whether a document may be styled or scripted in a way that moves or
- * scales its elements: a `<script>`, or a `<style>` that mentions a
- * property that does.
- */
-function isMoved(root: SvgElement): boolean {
-  for (const element of findAll(root, isElement)) {
-    if (element.name === "script") return true;
-    if (element.name !== "style") continue;
-    const text = element.children
-      .map((node) => ("value" in node ? node.value : ""))
-      .join("")
-      .toLowerCase();
-    for (const name of movingProperties) {
-      if (text.includes(name)) return true;
-    }
-  }
-  return false;
-}
-
-/** The ids that `href` and `xlink:href` attributes link to. */
-function linkedIds(root: SvgElement): Set<string> {
-  const ids = new Set<string>();
-  for (const { attributes } of [root, ...findAll(root, isElement)]) {
-    for (const link of [attributes.href, attributes["xlink:href"]]) {
-      if (link?.startsWith("#")) ids.add(link.slice(1));
-    }
-  }
-  return ids;
-}
-
-/**
  * Returns the matrix of an element in the coordinates of its parent, or
  * `undefined` when it may be drawn elsewhere or at another scale than its
  * place in the tree tells.
@@ -109,22 +50,14 @@ function ownMatrix(
   element: SvgElement,
   linked: ReadonlySet<string>,
 ): SvgMatrix | undefined {
-  const { attributes } = element;
-  if (attributes.id !== undefined && linked.has(attributes.id)) {
-    return undefined;
-  }
-  if (attributes.style !== undefined) {
-    const declarations = Object.keys(parseStyle(attributes.style));
-    if (declarations.some((name) => movingProperties.has(name))) {
-      return undefined;
-    }
-  }
+  if (isLinked(element, linked) || isStyledToMove(element)) return undefined;
   const animated = element.children.some(
     (node) => node.type === "element" && movingAnimations.has(node.name),
   );
   if (animated) return undefined;
-  if (attributes.transform === undefined) return getTransformMatrix([]);
-  const functions = parseTransform(attributes.transform);
+  const { transform } = element.attributes;
+  if (transform === undefined) return getTransformMatrix([]);
+  const functions = parseTransform(transform);
   return functions && getTransformMatrix(functions);
 }
 
@@ -194,7 +127,9 @@ function roundIn(
  */
 export function roundPaths(document: SvgDocument): void {
   const root = getRoot(document);
-  if (root.name !== "svg" || isMoved(root)) return;
+  if (root.name !== "svg") return;
+  const sheets = styleSheets(root);
+  if (sheets === undefined || mentions(sheets, movingProperties)) return;
   const drawing = drawingOf(root);
   if (drawing === undefined) return;
   roundIn(root.children, getTransformMatrix([]), drawing, linkedIds(root));
