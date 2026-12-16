@@ -139,6 +139,7 @@ som/
 │   │   ├── normalize.ts    #   normalizeColor
 │   │   ├── extract.ts      #   extractColors
 │   │   ├── replace.ts      #   replaceColor
+│   │   ├── minify.ts       #   minifyColor, minifyColors
 │   │   ├── scan.ts         #   finds colors in a tree, SvgColorUse
 │   │   └── index.ts
 │   ├── paths/              # path data (§13)
@@ -155,6 +156,7 @@ som/
 │   │   ├── parse.ts        #   parseTransform
 │   │   ├── stringify.ts    #   stringifyTransform
 │   │   ├── matrix.ts       #   getTransformMatrix, multiplyMatrix, invertMatrix, transformPoint
+│   │   ├── minify.ts       #   minifyTransform
 │   │   └── index.ts
 │   ├── geometry/           # measuring path data (§14)
 │   │   ├── bounds.ts       #   getPathBounds, SvgBounds
@@ -163,6 +165,11 @@ som/
 │   │   ├── arc.ts          #   arcs in center parameterization
 │   │   ├── quadrature.ts   #   adaptive Gauss-Legendre quadrature
 │   │   ├── polynomial.ts   #   roots of quadratics and cubics in (0, 1)
+│   │   └── index.ts
+│   ├── optimize/           # document passes (§16)
+│   │   ├── comments.ts     #   removeComments
+│   │   ├── paths.ts        #   minifyPaths
+│   │   ├── transforms.ts   #   minifyTransforms
 │   │   └── index.ts
 │   └── shared/             # helpers used by several modules (XML character rules, CSS tokenizer, number scanner, …), never exported
 ├── test/
@@ -192,9 +199,10 @@ som/
                              ← spec
           ← paths ← geometry
           ← transforms ←┘
+   ast, paths, transforms ← optimize
    ```
 
-   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads (§6), and so does `transforms` (§15). `geometry` measures path segments and draws them through matrices (§15), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization (§13), which a translation uses too.
+   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads (§6), and so does `transforms` (§15). `geometry` measures path segments and draws them through matrices (§15), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization (§13), which a translation uses too. `optimize` holds the document passes over path data and transforms (§16), so it uses `ast`, `paths` and `transforms`.
 
    `spec` uses `attributes` for the `style` attribute (B56); `attributes` never uses `spec`, so its helpers pull no spec data into a bundle (A21). `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it (§12).
 
@@ -733,7 +741,7 @@ translate(10,20)rotate(45,5,5)   →   translate(10 20) rotate(45 5 5)
 - **One separator.** As in path data (§13), one space separates arguments and functions, with no space at the start, the end or around the parentheses. Optional arguments are written when they are given; `rotate` with only one of `cx` and `cy` throws a `TypeError`.
 - **Numbers** are written in their shortest form, `-0` as `0`, and `NaN` or an infinity throws a `TypeError`, as in `stringifyPath` (§13). An unknown `type` or a missing argument throws too.
 - **Round trip.** `parseTransform(stringifyTransform(list))` equals `list` for any list from `parseTransform`, and writing it again gives the same text. An empty list is `""`.
-- **No decomposition.** Writing a matrix as shorter functions, such as `translate(10)` for `matrix(1 0 0 1 10 0)`, is optimization (v0.7).
+- **No decomposition.** Writing a matrix as shorter functions, such as `translate(10)` for `matrix(1 0 0 1 10 0)`, is optimization: `minifyTransform` does it (§16).
 
 ### Tests and size
 
@@ -818,10 +826,10 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 **Documents** (B65), safe:
 
-- `removeComments(document)`. Comments that start with `!`, such as `<!--! license -->`, are kept, as JavaScript and CSS minifiers keep them.
-- Colors in their shortest spelling, with `parseColor` and `formatColor` (§12), where they are written: attributes and `style`, not `<style>`.
-- Transform lists in their shortest form, such as `translate(10)` for `matrix(1 0 0 1 10 0)`, deferred in §15.
+- `removeComments`, `minifyColors`, `minifyPaths` and `minifyTransforms`, described under Documents below.
 - Transforms applied to the path data of a `<path>` with `transformPath` (§15), only where nothing else depends on the coordinate system: no stroke on the element or its ancestors, no `url(#…)` reference, no markers, no `vector-effect`, and an invertible matrix. A non-uniform scale changes the width of a stroke, and gradients, patterns, clips, masks and filters in `userSpaceOnUse` stay where they were.
+
+- `roundPaths`, rounding every path to the places `getPathPrecision` gives for it.
 
 **Documents**, context passes: removing `<metadata>`, editor namespaces and attributes (`inkscape:`, `sodipodi:`, Illustrator's `i:`), and `id` attributes that nothing in the document references.
 
@@ -842,6 +850,25 @@ minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
 - **Corpus.** Over the 35,317 `d` attributes of the fixtures and icon sets, 6.88 million characters as written, `stringifyPath` writes 8.57 million, `minifyPath` 6.58 million, 4.4% less than as written, since most icons were already minified by SVGO, and no path is longer than it was written. After `roundPath` to 3 places they are 6.42 million, and to 2 places 5.48 million, 20% less. Every path, minified as it is and after rounding to 2 places, reads back as the same path.
 - **Bundle size** (§7): `roundPath` alone is about 2.1 kB minified, 1.1 kB gzipped, `minifyPath` 4.4 kB and 1.8 kB, including `normalizePath`. A bundle of `parse` alone does not change.
 
+### Documents
+
+The first document passes rewrite values in place and never add, remove or move an element. Each takes a document or an element, the element itself included, mutates it and returns `void` (A17):
+
+```ts
+removeComments(document);
+minifyColors(document);
+minifyPaths(document);
+minifyTransforms(document);
+```
+
+- **`removeComments`** removes every comment except those that start with `!`, such as `<!--! license -->`, which JavaScript and CSS minifiers keep too. Texts that a removed comment stood between are joined into one, as `parse` would read the output, so the result round-trips. Text in `<style>` and `<script>` reads the same, since an XML comment is not part of it.
+- **`minifyColors`** writes each color where `extractColors` finds it (§12), `<style>` declarations included, since only the value changes, as `minifyColor(color)` gives it, when that is shorter than the color as written. `minifyColor` returns the shorter of the hex form of the normalized color and a named color with that value, such as `red` for `#ff0000` and `#000` for `black`, or `undefined` for `currentColor` and a color with an alpha other than 1: `#rgba`, `#rrggbbaa`, `transparent` and `rebeccapurple` are CSS Color 3 and 4, which SVG 1.1 renderers do not read, so they are never written either. Channels are rounded as CSS renders them (§12), so `rgb(127.5, 0, 0)` becomes `maroon`; an `hsl()` color whose channel falls half-way may be one step off in one engine, which normalization allows for.
+- **`minifyPaths`** writes the `d` of every `<path>`, `<glyph>` and `<missing-glyph>` with `minifyPath` when that is shorter, so every path draws exactly as it did. Path data that does not parse, prefixed elements such as `<svg:path>` and other attributes with path data, such as `path` on `<animateMotion>`, are left as they are.
+- **`minifyTransforms`** writes every `transform`, `gradientTransform` and `patternTransform` with `minifyTransform(functions)` when that is shorter, and removes a list that does nothing. `minifyTransform` drops functions that do nothing and optional arguments with their default value, then writes whichever is shortest of that list, one function, a translation and a scale, or `matrix(…)`, among those whose matrix is exactly the same: `translate(10-5)` for `matrix(1, 0, 0, 1, 10, -5)`, `scale(2)` for `translate(0, 0) scale(2, 2)`. Functions are written without a space between them, and numbers without a leading zero, with an exponent where that is shorter, and without a space before `-` or a second `.`.
+- **Linked gradients and patterns.** A gradient or pattern with `href` or `xlink:href` takes the `gradientTransform` or `patternTransform` of the element it links to when it has none of its own, so an identity there is kept, written `scale(1)`, rather than removed.
+- **Corpus.** Every fixture and icon, after the four passes, is no longer than it was, round-trips, keeps only `<!--! … -->` comments and has the same elements with the same normalized paths, transform matrices and colors. Most of the saving is path data, since the icon sets are already minified: the passes make the fixtures 6.1% shorter, Tabler Icons 5.2%, Bootstrap Icons 3.4% and Simple Icons 1.5%.
+- **Bundle size** (§7): `removeComments` alone is about 0.6 kB minified, 0.3 kB gzipped, `minifyPaths` 6.4 kB and 2.6 kB, `minifyTransforms` 5.1 kB and 2.2 kB, `minifyColor` 5.4 kB and 2.5 kB, `minifyColors` 14.1 kB and 5.5 kB, most of it the color scanner and the named color table. A bundle of `parse` alone does not change.
+
 ### Deferred
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet (§11). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
@@ -849,4 +876,4 @@ minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
 
 ### Module
 
-`roundPath` and `minifyPath` live in `paths`, next to `parsePath` and `stringifyPath`, and use only `shared`, for the exact decimal sums. The document passes live in a new `optimize` folder, which uses `ast`, `attributes`, `colors`, `paths`, `transforms` and `geometry`, and which nothing else uses (§3).
+Passes on values live in the module of the value: `roundPath` and `minifyPath` in `paths`, next to `parsePath` and `stringifyPath`, and `minifyTransform` in `transforms`. `minifyColor` and `minifyColors` live in `colors`, since rewriting a color where it is written needs the color scanner that `replaceColor` uses. The other document passes live in the `optimize` folder, which uses `ast`, `paths` and `transforms` for now, and which nothing else uses (§3).

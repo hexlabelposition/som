@@ -4,6 +4,7 @@ export {
   multiplyMatrix,
   transformPoint,
 } from "./matrix";
+export { minifyTransform } from "./minify";
 export { parseTransform } from "./parse";
 export { stringifyTransform } from "./stringify";
 export type {

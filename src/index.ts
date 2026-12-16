@@ -2,6 +2,7 @@ export * from "./ast";
 export * from "./attributes";
 export * from "./colors";
 export * from "./geometry";
+export * from "./optimize";
 export * from "./parse";
 export * from "./paths";
 export * from "./spec";

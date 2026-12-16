@@ -11,13 +11,18 @@ import {
   getPathLength,
   getTransformMatrix,
   invertMatrix,
+  isComment,
   isElement,
+  minifyColors,
   minifyPath,
+  minifyPaths,
+  minifyTransforms,
   normalizeColor,
   normalizePath,
   parse,
   parsePath,
   parseTransform,
+  removeComments,
   replaceColor,
   roundPath,
   stringify,
@@ -26,6 +31,7 @@ import {
   transformPath,
   type SvgColor,
   type SvgColorUse,
+  type SvgDocument,
   type SvgMatrix,
   type SvgPathSegment,
 } from "../src";
@@ -45,7 +51,9 @@ import {
 // minified form (§16) reads back as the same path, and so does the minified
 // form of the path rounded to 2 places as that rounded path. Every
 // transform list parses, reads back from stringifyTransform unchanged and has
-// a finite matrix.
+// a finite matrix. The optimization passes (§16) give a document that is
+// no longer, round-trips, has no comments but `<!--! … -->` ones, and whose
+// elements have the same paths, transform matrices and colors.
 
 const fixtures = fileURLToPath(new URL("fixtures/", import.meta.url));
 const modules = fileURLToPath(new URL("../node_modules/", import.meta.url));
@@ -366,6 +374,73 @@ function checkTransforms(input: string): string | undefined {
   return undefined;
 }
 
+/** The matrix of a transform attribute, or the identity without one. */
+const matrixOf = (value: string | undefined): SvgMatrix | undefined =>
+  value === undefined
+    ? getTransformMatrix([])
+    : (() => {
+        const functions = parseTransform(value);
+        return functions && getTransformMatrix(functions);
+      })();
+
+/** The normalized path data of a `d` attribute, or the text if invalid. */
+const pathOf = (value: string | undefined): string | undefined => {
+  if (value === undefined) return undefined;
+  const path = parsePath(value);
+  return path === undefined ? value : stringifyPath(normalizePath(path));
+};
+
+/**
+ * Returns a description of the first failed optimization check, or
+ * `undefined` when the passes that draw the same give a document that is no
+ * longer, round-trips, keeps only `<!--! … -->` comments, and has the same
+ * elements with the same paths, transform matrices and colors.
+ */
+function checkOptimized(input: string): string | undefined {
+  try {
+    const document = parse(input);
+    const copy = clone(document);
+    removeComments(copy);
+    minifyColors(copy);
+    minifyPaths(copy);
+    minifyTransforms(copy);
+    const output = stringify(copy);
+    if (output.length > stringify(document).length) return "output is longer";
+    const reparsed = parse(output);
+    if (stringify(reparsed) !== output) return "optimized output is not stable";
+    if (
+      findAll(reparsed, isComment).some(({ value }) => !value.startsWith("!"))
+    ) {
+      return "a comment is left";
+    }
+
+    const before = findAll(document, isElement);
+    const after = findAll(reparsed, isElement);
+    expect(after.map(({ name }) => name)).toEqual(
+      before.map(({ name }) => name),
+    );
+    for (const [index, element] of after.entries()) {
+      const original = before[index]?.attributes ?? {};
+      const { attributes } = element;
+      if (pathOf(attributes.d) !== pathOf(original.d)) {
+        return `path changed: ${String(original.d).slice(0, 40)}`;
+      }
+      for (const name of transformAttributes) {
+        expect(matrixOf(attributes[name])).toEqual(matrixOf(original[name]));
+      }
+    }
+    const colors = (parent: SvgDocument) =>
+      extractColors(parent).map(
+        (use) =>
+          `${place(use)}: ${use.color ? colorKey(use.color) : use.value}`,
+      );
+    expect(colors(reparsed)).toEqual(colors(document));
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
+
 describe("fixtures", () => {
   describe.each(fixtureCorpora)("%s", (corpus) => {
     const directory = join(fixtures, corpus);
@@ -381,7 +456,8 @@ describe("fixtures", () => {
         check(input) ??
           checkColors(input) ??
           checkPaths(input) ??
-          checkTransforms(input),
+          checkTransforms(input) ??
+          checkOptimized(input),
       ).toBe(undefined);
     });
   });
@@ -403,7 +479,8 @@ describe("icon sets", () => {
         check(input) ??
         checkColors(input) ??
         checkPaths(input) ??
-        checkTransforms(input);
+        checkTransforms(input) ??
+        checkOptimized(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);
     }
     expect(failures).toEqual([]);
