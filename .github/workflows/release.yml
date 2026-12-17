@@ -25,7 +25,7 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
             exit 1
           fi
-      # Release tags are signed (CONTRIBUTING.md), and GitHub verifies the
+      # Release tags are signed, and GitHub verifies the
       # signature against the keys of the tagger's account. A lightweight tag
       # points to a commit and has no signature.
       - name: Check that the tag is signed

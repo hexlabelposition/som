@@ -192,8 +192,7 @@ svg-model/
 ├── .github/                # CI, docs, release workflows; Dependabot
 ├── README.md
 ├── ARCHITECTURE.md
-├── BACKLOG.md
-└── CONTRIBUTING.md
+└── BACKLOG.md
 ```
 
 ### Boundary rules

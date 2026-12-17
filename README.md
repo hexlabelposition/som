@@ -238,7 +238,7 @@ svg-model is **not** a JSX parser, a renderer, a visual editor, or a sanitizer. 
 
 ## Contributing
 
-The project is not open for contributions yet. Development setup and conventions are described in [CONTRIBUTING.md](./CONTRIBUTING.md).
+The project is not open for contributions yet.
 
 ## License
 
