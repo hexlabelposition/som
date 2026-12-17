@@ -4,9 +4,7 @@
 //
 // With `--compare <version>`, also measures that version from npm and prints
 // the change for each export, so release notes can give the sizes of new
-// exports and say whether a bundle of `parse` alone changes. A version
-// published before the rename is given with its package name, such as
-// `--compare @hexlabelposition/som@0.7.0`.
+// exports and say whether a bundle of `parse` alone changes.
 
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -92,20 +90,14 @@ async function measure(
  * Downloads a published version of the package with `npm pack` and unpacks
  * it into a directory of its own.
  *
- * @param version - The version to download, such as `0.8.0`, or a package
- *   name with a version, such as `@hexlabelposition/som@0.7.0`.
+ * @param version - The version to download, such as `0.8.0`.
  * @param work - An empty directory to unpack the package into.
  * @returns The absolute path of that version's `dist/index.js`.
  */
 function download(version: string, work: string): string {
   const tarball = execFileSync(
     "npm",
-    [
-      "pack",
-      version.includes("@") ? version : `${packageName}@${version}`,
-      "--silent",
-      "--ignore-scripts",
-    ],
+    ["pack", `${packageName}@${version}`, "--silent", "--ignore-scripts"],
     { cwd: work, encoding: "utf8" },
   ).trim();
   execFileSync("tar", ["-xzf", tarball], { cwd: work });

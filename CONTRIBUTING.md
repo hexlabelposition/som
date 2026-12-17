@@ -156,6 +156,4 @@ A release is a `vX.Y.Z` tag on a commit whose `package.json` has the same versio
    gh release edit vX.Y.Z --notes-file <notes file>
    ```
 
-   Versions up to 0.7.0 were published as `@hexlabelposition/som`: compare with one of them as `--compare @hexlabelposition/som@0.7.0`.
-
 A pushed tag is a release: npm versions can't be republished, so check `main` is green before tagging.
