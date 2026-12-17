@@ -1,6 +1,6 @@
 # Contributing
 
-som is in the design phase and is not open for outside contributions yet. This document describes how the project is developed: the setup, the rules the code follows and how changes are made. The reasons behind the rules are in [ARCHITECTURE.md](./ARCHITECTURE.md); planned work is in [BACKLOG.md](./BACKLOG.md).
+svg-model is in the design phase and is not open for outside contributions yet. This document describes how the project is developed: the setup, the rules the code follows and how changes are made. The reasons behind the rules are in [ARCHITECTURE.md](./ARCHITECTURE.md); planned work is in [BACKLOG.md](./BACKLOG.md).
 
 ## Requirements
 
@@ -145,7 +145,7 @@ A release is a `vX.Y.Z` tag on a commit whose `package.json` has the same versio
 4. Approve the staged version with 2FA, on the Staged Packages tab on npmjs.com or from the command line:
 
    ```sh
-   npm stage list @hexlabelposition/som
+   npm stage list svg-model
    npm stage approve <stage-id>
    ```
 
@@ -155,5 +155,7 @@ A release is a `vX.Y.Z` tag on a commit whose `package.json` has the same versio
    bun run size --compare <previous version>
    gh release edit vX.Y.Z --notes-file <notes file>
    ```
+
+   Versions up to 0.7.0 were published as `@hexlabelposition/som`: compare with one of them as `--compare @hexlabelposition/som@0.7.0`.
 
 A pushed tag is a release: npm versions can't be republished, so check `main` is green before tagging.

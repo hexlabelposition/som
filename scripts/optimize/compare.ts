@@ -1,4 +1,4 @@
-// Compares the size of som's optimization passes with SVGO's default preset
+// Compares the size of svg-model's optimization passes with SVGO's default preset
 // on the corpus (ARCHITECTURE §16, B65): the files as they are, after the
 // passes that draw the same, after all passes including the context ones,
 // and after SVGO, in bytes and gzipped at level 6, as `bun run size` does.
@@ -23,7 +23,7 @@ import {
   roundPaths,
   stringify,
   type SvgDocument,
-} from "@hexlabelposition/som";
+} from "svg-model";
 import { optimize } from "svgo";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -108,8 +108,8 @@ for (const [name, directories] of corpora) {
   }
   const { input } = totals;
   for (const [label, total] of [
-    ["som, safe passes", totals.safe],
-    ["som, all passes", totals.all],
+    ["svg-model, safe passes", totals.safe],
+    ["svg-model, all passes", totals.all],
     ["SVGO 4, default preset", totals.svgo],
   ] as const) {
     rows.push([

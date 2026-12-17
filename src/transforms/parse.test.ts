@@ -295,7 +295,7 @@ describe.skipIf(document === undefined)("parseTransform in a browser", () => {
     try {
       for (const text of invalid()) {
         // Firefox reads several commas between functions, as the SVG 1.1
-        // grammar does; Chromium and WebKit do not, and neither does som.
+        // grammar does; Chromium and WebKit do not, and neither does svg-model.
         if (/\)\s*,\s*,/.test(text)) continue;
         expect(items(text), text).toBe(0);
       }

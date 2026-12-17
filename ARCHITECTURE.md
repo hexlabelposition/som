@@ -1,40 +1,40 @@
 # Architecture
 
-This document records the decisions behind som (SVG Object Model) and the rules that keep the codebase consistent. Decisions marked **Accepted** are settled; **Proposed** ones are still under discussion. When a decision changes, update it here rather than leaving it implicit in code.
+This document records the decisions behind svg-model and the rules that keep the codebase consistent. Decisions marked **Accepted** are settled; **Proposed** ones are still under discussion. When a decision changes, update it here rather than leaving it implicit in code.
 
 ## 1. Decision log
 
-| #   | Decision                                                                                                                                                      | Status   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| A1  | Single package `@hexlabelposition/som` - SOM (SVG Object Model), MIT, TypeScript, ESM-only                                                                    | Accepted |
-| A2  | Zero runtime dependencies                                                                                                                                     | Accepted |
-| A3  | The parser, serializer and AST are part of som itself, not a dependency on another SVG library                                                                | Accepted |
-| A4  | The AST is made of plain objects, mutated in place and copied explicitly with `clone()`                                                                       | Accepted |
-| A5  | Pure JavaScript, no DOM: Node.js ≥ 22, Bun, browsers                                                                                                          | Accepted |
-| A6  | Round trips are lossless at the tree level; lexical details are normalized (§5)                                                                               | Accepted |
-| A7  | Single entry point `@hexlabelposition/som`; modules are not split into subpath exports such as `/spec` or `/paths` (§4)                                       | Accepted |
-| A8  | Source organized as folders inside one package, not as workspace packages                                                                                     | Accepted |
-| A9  | v0.1 scope: `parse`, `stringify` + `attributes`                                                                                                               | Accepted |
-| A10 | Parsing is strict: only well-formed XML is accepted                                                                                                           | Accepted |
-| A11 | Parsing never loads external entities and enforces fixed resource limits                                                                                      | Accepted |
-| A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                              | Accepted |
-| A13 | Dependency pinning policy (§8)                                                                                                                                | Accepted |
-| A14 | Parsing and serialization are separate modules, `parse` and `stringify`, that do not depend on each other                                                     | Accepted |
-| A15 | No options for now: functions take only their data (`parse(input)`, `stringify(document)`); options come later as an optional last argument                   | Accepted |
-| A16 | v0.1 `attributes` helpers cover the `style` and `class` attributes; effective values and bulk operations are deferred (§6)                                    | Accepted |
-| A17 | Mutating helpers return `void`; they return a value only when it tells the caller something new, like `toggleClass` (§2)                                      | Accepted |
-| A18 | Spec data comes from pinned W3C sources; browser support from MDN BCD is a separate layer that never changes what is valid (§11)                              | Accepted |
-| A19 | The API is exported as one namespace object, `import { s } from "@hexlabelposition/som"`, as zod does with `z`, instead of separate named functions (§4, B57) | Proposed |
-| A20 | Spec types take the SVG version as an optional last parameter; without it, a name is valid if any version defines it (§11)                                    | Accepted |
-| A21 | Typed reads parse by syntax, without the spec data; a missing or invalid value is `undefined`, and units are kept as written (§6)                             | Accepted |
-| A22 | Colors are read and replaced where they are written, in attributes, `style` and `<style>`; selectors, inheritance and `url(#…)` are not resolved (§12)        | Accepted |
-| A23 | Path numbers are kept as exact doubles and written in their shortest form; rounding is never implicit, and absolute coordinates are summed exactly (§13)      | Accepted |
-| A24 | Path bounds are exact, as `getBBox()` measures them: curves and arcs up to their extremes, only what is drawn; transforms and stroke are left out (§14)       | Accepted |
-| A25 | Path length is the length of the true curves, to a relative error below 10⁻¹⁰; browsers measure arcs about 0.014% longer (§14)                                | Accepted |
-| A26 | Transforms are 2D matrices `{ a, b, c, d, e, f }`, read in the SVG 1.1 syntax that browsers apply in the attributes, with plain numbers (§15)                 | Accepted |
-| A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized (§15)                                      | Accepted |
-| A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes (§7)                            | Accepted |
-| A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit (§16)                            | Accepted |
+| #   | Decision                                                                                                                                                 | Status   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| A1  | Single package `svg-model` (called som and published as `@hexlabelposition/som` until v0.7), MIT, TypeScript, ESM-only                                   | Accepted |
+| A2  | Zero runtime dependencies                                                                                                                                | Accepted |
+| A3  | The parser, serializer and AST are part of svg-model itself, not a dependency on another SVG library                                                     | Accepted |
+| A4  | The AST is made of plain objects, mutated in place and copied explicitly with `clone()`                                                                  | Accepted |
+| A5  | Pure JavaScript, no DOM: Node.js ≥ 22, Bun, browsers                                                                                                     | Accepted |
+| A6  | Round trips are lossless at the tree level; lexical details are normalized (§5)                                                                          | Accepted |
+| A7  | Single entry point `svg-model`; modules are not split into subpath exports such as `/spec` or `/paths` (§4)                                              | Accepted |
+| A8  | Source organized as folders inside one package, not as workspace packages                                                                                | Accepted |
+| A9  | v0.1 scope: `parse`, `stringify` + `attributes`                                                                                                          | Accepted |
+| A10 | Parsing is strict: only well-formed XML is accepted                                                                                                      | Accepted |
+| A11 | Parsing never loads external entities and enforces fixed resource limits                                                                                 | Accepted |
+| A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                         | Accepted |
+| A13 | Dependency pinning policy (§8)                                                                                                                           | Accepted |
+| A14 | Parsing and serialization are separate modules, `parse` and `stringify`, that do not depend on each other                                                | Accepted |
+| A15 | No options for now: functions take only their data (`parse(input)`, `stringify(document)`); options come later as an optional last argument              | Accepted |
+| A16 | v0.1 `attributes` helpers cover the `style` and `class` attributes; effective values and bulk operations are deferred (§6)                               | Accepted |
+| A17 | Mutating helpers return `void`; they return a value only when it tells the caller something new, like `toggleClass` (§2)                                 | Accepted |
+| A18 | Spec data comes from pinned W3C sources; browser support from MDN BCD is a separate layer that never changes what is valid (§11)                         | Accepted |
+| A19 | The API is exported as one namespace object, `import { s } from "svg-model"`, as zod does with `z`, instead of separate named functions (§4, B57)        | Proposed |
+| A20 | Spec types take the SVG version as an optional last parameter; without it, a name is valid if any version defines it (§11)                               | Accepted |
+| A21 | Typed reads parse by syntax, without the spec data; a missing or invalid value is `undefined`, and units are kept as written (§6)                        | Accepted |
+| A22 | Colors are read and replaced where they are written, in attributes, `style` and `<style>`; selectors, inheritance and `url(#…)` are not resolved (§12)   | Accepted |
+| A23 | Path numbers are kept as exact doubles and written in their shortest form; rounding is never implicit, and absolute coordinates are summed exactly (§13) | Accepted |
+| A24 | Path bounds are exact, as `getBBox()` measures them: curves and arcs up to their extremes, only what is drawn; transforms and stroke are left out (§14)  | Accepted |
+| A25 | Path length is the length of the true curves, to a relative error below 10⁻¹⁰; browsers measure arcs about 0.014% longer (§14)                           | Accepted |
+| A26 | Transforms are 2D matrices `{ a, b, c, d, e, f }`, read in the SVG 1.1 syntax that browsers apply in the attributes, with plain numbers (§15)            | Accepted |
+| A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized (§15)                                 | Accepted |
+| A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes (§7)                       | Accepted |
+| A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit (§16)                       | Accepted |
 
 ## 2. Data model
 
@@ -107,7 +107,7 @@ New node fields may only be added as optional fields. Changing or removing an ex
 One package, organized by domain folders. Each folder is treated as an internal package with an explicit public surface. Unit tests sit next to the code they test.
 
 ```text
-som/
+svg-model/
 ├── src/
 │   ├── index.ts            # root entry: re-exports the public API of each module
 │   ├── ast/                # node types, getRoot, clone, walk/find, type guards
@@ -223,26 +223,26 @@ som/
 
 ## 4. Public API
 
-- `@hexlabelposition/som` is the only entry point and exports the whole public API (A7).
+- `svg-model` is the only entry point and exports the whole public API (A7).
 - `package.json` `exports` lists exactly `.` and `./package.json`; tsdown builds one entry (`platform: "neutral"`, `target: "es2022"`, ESM, `.d.ts`).
 - Core exports: `parse`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
 - No options for now (A15). Each function takes only its data. When options are needed, they are added as an optional last argument, which is not a breaking change.
 
 ### Single entry point
 
-Modules are not published as subpath exports such as `@hexlabelposition/som/spec` or `@hexlabelposition/som/paths` (A7). Bundlers already drop what is not imported, so subpaths would not make bundles smaller; they would only add import paths to choose from and entries to keep stable, since removing or renaming a subpath is a breaking change. These rules keep the single entry point workable:
+Modules are not published as subpath exports such as `svg-model/spec` or `svg-model/paths` (A7). Bundlers already drop what is not imported, so subpaths would not make bundles smaller; they would only add import paths to choose from and entries to keep stable, since removing or renaming a subpath is a breaking change. These rules keep the single entry point workable:
 
 1. Export names are unique across the library, because the root entry point re-exports every module: `parsePath` and `parseColor`, not two functions named `parse`.
 2. Modules have no side effects at import time and no shared state, so unused code is tree-shaken. Top-level values are built from literals only: `new Map([…])` and `new Set([…])` of literals are fine, but no other calls, such as `[…].map(…)`. Bundlers know the first kind has no side effects and drop it when unused; they cannot tell that of an arbitrary call, so they keep it, and everything it uses, in every bundle, even one that imports only `parse` (checked with Bun 1.4 and rolldown).
 
-The one possible exception is a React integration, which is not planned yet. It would need `react` as a peer dependency, which the main entry point cannot have (A2), so it would be a separate entry point, `@hexlabelposition/som/react`, or a separate package (§3, rule 5). That choice is made if the integration is added.
+The one possible exception is a React integration, which is not planned yet. It would need `react` as a peer dependency, which the main entry point cannot have (A2), so it would be a separate entry point, `svg-model/react`, or a separate package (§3, rule 5). That choice is made if the integration is added.
 
 ### Namespace export (proposed)
 
 The API is planned to be exported as one namespace object, the way zod exports `z` (A19, B57):
 
 ```ts
-import { s } from "@hexlabelposition/som";
+import { s } from "svg-model";
 
 const document = s.parse(input);
 s.addClass(s.getRoot(document), "icon");
@@ -411,7 +411,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 
 ## 9. Compatibility
 
-- som works with SVG/XML markup. It does not parse JSX: JSX attributes can contain arbitrary JavaScript expressions.
+- svg-model works with SVG/XML markup. It does not parse JSX: JSX attributes can contain arbitrary JavaScript expressions.
 - No DOM APIs are used in `src/`. Browser support means "runs in a browser", not "integrates with live DOM nodes".
 - Node.js ≥ 22 is the minimum. Bun is tested from 1.2.23. Deno is expected to work but is not tested yet.
 
@@ -469,7 +469,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 
 ### Value types
 
-Every attribute has a value type (B34): a kind from a fixed list, or the keywords of an enumeration such as `["userSpaceOnUse", "objectBoundingBox"]`. The kinds are som's own vocabulary, defined in `scripts/generate-spec/model.ts`, so B36 can map each to a typed read:
+Every attribute has a value type (B34): a kind from a fixed list, or the keywords of an enumeration such as `["userSpaceOnUse", "objectBoundingBox"]`. The kinds are svg-model's own vocabulary, defined in `scripts/generate-spec/model.ts`, so B36 can map each to a typed read:
 
 `string`, `number`, `integer`, `number-optional-number`, `number-or-percentage`, `number-list`, `length`, `length-list`, `angle`, `color`, `paint`, `url`, `path-data`, `points`, `transform-list`, `view-box`, `preserve-aspect-ratio`, `script`, `style`, `css`.
 
@@ -509,7 +509,7 @@ type C = SvgAttributeName<"altGlyph", "2">; // error: altGlyph is not in SVG 2
 
 ## 12. Colors
 
-The colors module finds, normalizes and replaces colors (v0.3). It works with colors where they are written in the document, not with the color an element is rendered in (A22): computing that needs the whole CSS cascade, which som does not implement (§10).
+The colors module finds, normalizes and replaces colors (v0.3). It works with colors where they are written in the document, not with the color an element is rendered in (A22): computing that needs the whole CSS cascade, which svg-model does not implement (§10).
 
 ### Color values
 
@@ -678,11 +678,11 @@ getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
 - **Exact, not the control points.** A curve counts up to the points where it turns on each axis, the roots of its derivative, and an arc up to the extremes of its ellipse that lie on it. This is what `getBBox()` returns in browsers, and what layout needs; the box of the control points is larger for most curves.
 - **Arcs as SVG draws them.** An arc is converted to its center form as SVG 2 appendix B.2.4 defines it: negative radii are used as positive, radii too small to reach the end point are scaled up, and an arc with a zero radius is a straight line. An extreme counts only strictly inside the arc, since an end point is already known exactly.
 - **Only what is drawn.** A moveto that no command follows draws nothing and is left out; a path that draws nothing, such as `M10 20`, has zero-size bounds at its last point, as in browsers. Segments of zero length count: the path passes through their point.
-- **Browsers differ on degenerate paths.** In Chromium and Firefox, `getBBox()` leaves a moveto at the end of a path out of a path of lines but counts it in a path with curves, and counts segments of zero length in Chromium for lines only and in Firefox not at all. som follows the geometry rather than these engine details, and the browser tests leave such paths out.
+- **Browsers differ on degenerate paths.** In Chromium and Firefox, `getBBox()` leaves a moveto at the end of a path out of a path of lines but counts it in a path with curves, and counts segments of zero length in Chromium for lines only and in Firefox not at all. svg-model follows the geometry rather than these engine details, and the browser tests leave such paths out.
 - **Not included:** the stroke, markers and `transform`. A stroke depends on width, joins, caps and the miter limit. Bounds of a transformed path are the bounds of `transformPath`'s result (§15), not the transformed box.
 - **The center is the middle of the bounds.** `{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }`; a function for it would only wrap one line, as for distinct colors (§12).
 - **Numbers are not rounded.** End points come from `normalizePath` and are exact decimals (§13); extremes are computed in doubles and keep their rounding error, about 10⁻¹⁵ of the value. Rounding is left to the caller, as everywhere (A23).
-- **Tests.** Unit tests cover each command and the cases above; property tests compare 500 random paths per run with `getBBox()` in Chromium, Firefox and WebKit to within 0.5% of the path's size, which allows for 32-bit floats and for browsers drawing arcs as cubic curves: Chromium is off by up to about 0.1% on thin ellipses, where som matches 10⁶ points sampled along the arc, while a missed extreme is off by far more. Arcs in these paths have radii within a factor of 10. Every path in the corpus has finite bounds that contain the end point of each segment.
+- **Tests.** Unit tests cover each command and the cases above; property tests compare 500 random paths per run with `getBBox()` in Chromium, Firefox and WebKit to within 0.5% of the path's size, which allows for 32-bit floats and for browsers drawing arcs as cubic curves: Chromium is off by up to about 0.1% on thin ellipses, where svg-model matches 10⁶ points sampled along the arc, while a missed extreme is off by far more. Arcs in these paths have radii within a factor of 10. Every path in the corpus has finite bounds that contain the end point of each segment.
 - **Bundle size** (§7): `getPathBounds` alone is about 4.1 kB minified, 1.8 kB gzipped, including `normalizePath`.
 
 ### Length
@@ -696,7 +696,7 @@ getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 - **The true curves.** Lines and circular arcs are measured exactly. Curves and elliptical arcs have no closed form, so their speed, the length of the derivative, is integrated with an adaptive 8-point Gauss-Legendre rule to a relative error below 10⁻¹⁰; on the cases with a known length, a parabola and an ellipse, the result is within 10⁻¹⁵. Arcs follow SVG as for bounds: radii scaled up when too small, a zero radius as a line, an arc to its start as nothing.
 - **Narrow dips.** Where a curve nearly stops and turns back, its speed dips to almost zero over a tiny parameter range, and the halving quadrature can agree with itself while missing the dip; property tests found such a curve off by 4 × 10⁻⁹. The parameter of the smallest speed is found in closed form for a quadratic curve and as a root of a cubic for a cubic one, and the interval is split around it on a grid that grows by a factor of 4 from the width of the dip. Every interval is then far from the dip on its own scale, and the quadrature converges.
 - **What counts.** A moveto adds nothing, `Z` adds the line back to the start of the subpath, and an empty path or one of movetos only has length 0, as in browsers. The `pathLength` attribute scales dash offsets and does not change the length, as it does not change `getTotalLength()`.
-- **Browsers are less exact.** Chromium and Firefox draw arcs as cubic curves and measure them about 0.014% longer for a circle and up to about 0.04% for a thin ellipse, and measure small curves with a fixed tolerance, such as 2.5 × 10⁻⁵ relative for a curve of length 1.5 in Firefox. Lines are exact in both. Firefox measures a curve whose control points lie on the line through its end points as that line, so `M0 0 C0 10 0 0 0 1` has length 1 and `M0 0 Q0 10 0 0` length 0, and a curve whose control points are off that line by less than about 0.03, whatever its size, up to a third too short: `M0 0 Q-1000 0.001 1000 0` has length 1130 instead of 1667. som follows the geometry.
+- **Browsers are less exact.** Chromium and Firefox draw arcs as cubic curves and measure them about 0.014% longer for a circle and up to about 0.04% for a thin ellipse, and measure small curves with a fixed tolerance, such as 2.5 × 10⁻⁵ relative for a curve of length 1.5 in Firefox. Lines are exact in both. Firefox measures a curve whose control points lie on the line through its end points as that line, so `M0 0 C0 10 0 0 0 1` has length 1 and `M0 0 Q0 10 0 0` length 0, and a curve whose control points are off that line by less than about 0.03, whatever its size, up to a third too short: `M0 0 Q-1000 0.001 1000 0` has length 1130 instead of 1667. svg-model follows the geometry.
 - **No precision option and no rounding.** The tolerance is fixed: a length is cheap at this precision, so a lower one would not save enough to need an option (A15), and the result is not rounded (A23).
 - **Tests.** Unit tests compare with known lengths and with polylines of 2 × 10⁷ pieces near cusps; property tests compare random paths with polylines of 20,000 pieces per segment, which are shorter than the curve, and 500 random paths per run with `getTotalLength()` in Chromium, Firefox and WebKit to within 0.1%, leaving out paths with a curve whose control points are within 0.05 of a line. 30,000 random paths found no further error. In the corpus, every length lies between the polyline through the end points and, for paths without arcs, the control polygons.
 - **Bundle size** (§7): `getPathLength` alone is about 5.0 kB minified, 2.3 kB gzipped, including `normalizePath`.
@@ -734,7 +734,7 @@ parseTransform("translate(10,20) rotate(45 5 5)");
 
 - **SVG 1.1, as browsers apply it.** SVG 2 gives the `transform` attribute the syntax of the CSS `transform` property, extended by the SVG 1.1 one, but Chromium, Firefox and WebKit apply only the SVG 1.1 syntax in the attributes: `rotate(45deg)`, `translate(10px)`, `translateX(10)`, `skew(10)`, `none` and `ROTATE(45)` are ignored there as a whole, and work only in `style`. `parseTransform` reads what browsers draw, so a list it reads is never a transform browsers leave out, and baking one into path data (B62) never changes the picture.
 - **Functions.** `matrix(a b c d e f)`, `translate(x [y])`, `scale(x [y])`, `rotate(angle [cx cy])`, `skewX(angle)` and `skewY(angle)`, each its own type (`SvgTranslateFunction`, …). Names are case-sensitive. Every argument is a plain number: lengths in user units, angles in degrees.
-- **Separators.** Arguments are separated by whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`translate(-10-20)`, `translate(1.5.5)`); functions by whitespace, one comma, or nothing (`translate(10)scale(2)`). Whitespace may stand before `(` and inside the parentheses. A comma must stand between two arguments or two functions, not at the start or the end. The SVG 1.1 grammar allows several commas between functions, which only Firefox reads; Chromium and WebKit do not, and neither does som.
+- **Separators.** Arguments are separated by whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`translate(-10-20)`, `translate(1.5.5)`); functions by whitespace, one comma, or nothing (`translate(10)scale(2)`). Whitespace may stand before `(` and inside the parentheses. A comma must stand between two arguments or two functions, not at the start or the end. The SVG 1.1 grammar allows several commas between functions, which only Firefox reads; Chromium and WebKit do not, and neither does svg-model.
 - **Numbers** follow CSS `<number>`, with the scanner of the typed reads and of path data (§6, §13): `.5` and `1e3`, but not `5.`, which browsers reject too; a number too large to be finite is invalid.
 - **Optional arguments are kept as written.** `translate(10)` has no `y` and `rotate(45)` no center, so a list writes back as it was read. The defaults, a `y` of 0 for `translate`, `y = x` for `scale` and the origin for `rotate`, are applied when composing.
 - **Empty and invalid.** Empty text or whitespace only is an empty list, the identity, as SVG 1.1 defines it. An invalid list is `undefined` as a whole, as for path data (A21); browsers ignore an invalid `transform` as a whole too.
@@ -915,19 +915,19 @@ removeUnusedNamespaces(document);
 
 `bun run optimize:compare` builds the package and writes every corpus file as it is, after the passes that draw the same, after all passes, and after SVGO 4.1.0 with its default preset, pinned like the benchmark competitors (§8):
 
-| Corpus (files)         | As written | som, safe passes | som, all passes | SVGO 4, default preset |
-| ---------------------- | ---------- | ---------------- | --------------- | ---------------------- |
-| Fixtures (11)          | 14.2 kB    | −18.0%           | −34.3%          | −53.7%                 |
-| Simple Icons (3466)    | 4993 kB    | −4.7%            | −4.7%           | −10.3%                 |
-| Bootstrap Icons (2078) | 1245 kB    | −3.4%            | −3.4%           | −0.9%                  |
-| Tabler Icons (6238)    | 3649 kB    | −9.1%            | −9.1%           | −17.6%                 |
+| Corpus (files)         | As written | svg-model, safe passes | svg-model, all passes | SVGO 4, default preset |
+| ---------------------- | ---------- | ---------------------- | --------------------- | ---------------------- |
+| Fixtures (11)          | 14.2 kB    | −18.0%                 | −34.3%                | −53.7%                 |
+| Simple Icons (3466)    | 4993 kB    | −4.7%                  | −4.7%                 | −10.3%                 |
+| Bootstrap Icons (2078) | 1245 kB    | −3.4%                  | −3.4%                 | −0.9%                  |
+| Tabler Icons (6238)    | 3649 kB    | −9.1%                  | −9.1%                 | −17.6%                 |
 
-Gzipped, som saves 12.0%, 3.6%, 0.4% and 2.3%, all passes 28.0% of the fixtures, and SVGO 40.7%, 9.7%, 1.3% and 5.9%. SVGO is ahead mostly through what som defers: it removes whitespace between elements, the XML declaration and attributes with their default value, such as `fill="none"` on a path in a group with `fill="none"`, converts shapes to paths and merges paths. Some of its default passes are context passes in the sense above that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO.
+Gzipped, svg-model saves 12.0%, 3.6%, 0.4% and 2.3%, all passes 28.0% of the fixtures, and SVGO 40.7%, 9.7%, 1.3% and 5.9%. SVGO is ahead mostly through what svg-model defers: it removes whitespace between elements, the XML declaration and attributes with their default value, such as `fill="none"` on a path in a group with `fill="none"`, converts shapes to paths and merges paths. Some of its default passes are context passes in the sense above that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO.
 
 ### Deferred
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet (§11). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
-- **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own. Whitespace between elements is most of what SVGO saves over som on the fixtures.
+- **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own. Whitespace between elements is most of what SVGO saves over svg-model on the fixtures.
 - **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
 
 ### Module

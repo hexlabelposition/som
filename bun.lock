@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@hexlabelposition/som",
+      "name": "svg-model",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@eslint/js": "^10.0.1",

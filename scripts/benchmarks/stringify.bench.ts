@@ -1,4 +1,4 @@
-import { parse, stringify } from "@hexlabelposition/som";
+import { parse, stringify } from "svg-model";
 import { parseSync as svgsonParse, stringify as svgsonStringify } from "svgson";
 import { test } from "vitest";
 import { inputs } from "./inputs";
@@ -11,7 +11,7 @@ test.for(inputs)("stringify: $name", async ({ documents }, { bench }) => {
   const svgsonTrees = documents.map((document) => svgsonParse(document));
 
   await bench.compare(
-    bench("som", () => {
+    bench("svg-model", () => {
       for (const tree of trees) stringify(tree);
     }),
     bench("svgson", () => {

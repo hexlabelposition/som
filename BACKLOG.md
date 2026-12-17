@@ -110,7 +110,8 @@ Make documents and path data smaller without changing how they render.
 
 Settle the API before it is frozen.
 
-- [ ] **B57** Namespace export like zod's `z`: `import { s } from "@hexlabelposition/som"` (A19, ARCHITECTURE §4); decide named exports, types and the name, and check tree-shaking first
+- [ ] **B70** Rename the package to `svg-model` before the freeze: the code and docs, the GitHub repository, the `npm` trusted publisher, the first release under the new name; remove `@hexlabelposition/som` from npm
+- [ ] **B57** Namespace export like zod's `z`: `import { s } from "svg-model"` (A19, ARCHITECTURE §4); decide named exports, types and the name, and check tree-shaking first
 - [ ] **B50** Options, only when really needed (A15): trim whitespace, source positions, custom limits, pretty print
 - [ ] **B67** Review the API and the open questions below before the freeze
 - [ ] **B68** Release v1.0.0
@@ -118,4 +119,4 @@ Settle the API before it is frozen.
 ## Open questions
 
 - A lenient `parse` mode may be added later, although strict parsing is currently a guarantee (A10).
-- JSX/React integration may be added later, as `@hexlabelposition/som/react` or a separate package; modules are not split into subpath exports otherwise (A7).
+- JSX/React integration may be added later, as `svg-model/react` or a separate package; modules are not split into subpath exports otherwise (A7).

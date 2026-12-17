@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@hexlabelposition\/som$/,
+        find: /^svg-model$/,
         replacement: fileURLToPath(new URL("dist/index.js", import.meta.url)),
       },
     ],

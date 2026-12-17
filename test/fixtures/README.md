@@ -9,7 +9,7 @@ only.
 ## Sources and licenses
 
 These third-party fixtures retain their original licenses; they are not covered
-by som's MIT license. License texts and notices are kept in `licenses/`.
+by svg-model's MIT license. License texts and notices are kept in `licenses/`.
 Fixtures are test data and are not included in the npm package.
 
 ### Icon sets

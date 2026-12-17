@@ -1,5 +1,5 @@
 {
-  "name": "@hexlabelposition/som",
+  "name": "svg-model",
   "version": "0.7.0",
   "description": "Zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects.",
   "keywords": [
@@ -9,11 +9,11 @@
     "serializer",
     "xml"
   ],
-  "homepage": "https://github.com/hexlabelposition/som#readme",
-  "bugs": "https://github.com/hexlabelposition/som/issues",
+  "homepage": "https://github.com/hexlabelposition/svg-model#readme",
+  "bugs": "https://github.com/hexlabelposition/svg-model/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hexlabelposition/som.git"
+    "url": "git+https://github.com/hexlabelposition/svg-model.git"
   },
   "license": "MIT",
   "author": "Vladyslav Kudriashov",

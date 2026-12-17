@@ -114,7 +114,7 @@ export interface SvgCurrentColor {
 
 /**
  * A color as written in an attribute or a CSS declaration, in one of the
- * notations som reads: hex, `rgb()`, `hsl()`, a named color or
+ * notations svg-model reads: hex, `rgb()`, `hsl()`, a named color or
  * `currentColor`.
  *
  * The notation is kept, so a color can be written back the way it was

@@ -1,6 +1,6 @@
-# som
+# svg-model
 
-**som (SVG Object Model)** is a zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects in any JavaScript runtime.
+**svg-model** is a zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects in any JavaScript runtime.
 
 > **Status: early development (0.x).** v0.7 covers parsing, serialization, tree helpers, the `style` and `class` attributes, typed attribute reads, element and attribute data for SVG 1.1 and SVG 2, finding, normalizing and replacing colors, parsing, serializing and normalizing path data, the bounds and length of paths, reading, composing and writing transforms and applying them to path data, and making path data and documents smaller without changing how they render. Until 1.0, any minor release may change the API. See [BACKLOG.md](./BACKLOG.md) for what is planned and [ARCHITECTURE.md](./ARCHITECTURE.md) for how it is built.
 
@@ -8,7 +8,7 @@
 
 Working with SVG in JavaScript today usually means combining several packages: one to parse, one for paths, one for colors, one for bounds. Each has its own data format, its own types (or none), and often years without updates.
 
-som aims to replace them with one coherent toolkit built around a single document model.
+svg-model aims to replace them with one coherent toolkit built around a single document model.
 
 ## Principles
 
@@ -48,13 +48,13 @@ v0.1 to v0.7 are released. Later versions show the intended order, not dates.
 ## Install
 
 ```sh
-npm install @hexlabelposition/som
+npm install svg-model
 ```
 
 ## Usage
 
 ```ts
-import { parse, stringify, getRoot } from "@hexlabelposition/som";
+import { parse, stringify, getRoot } from "svg-model";
 
 const doc = parse(
   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
@@ -74,7 +74,7 @@ stringify(doc);
 Operations mutate the document. When you need to keep the original, copy it explicitly:
 
 ```ts
-import { clone } from "@hexlabelposition/som";
+import { clone } from "svg-model";
 
 const copy = clone(doc);
 ```
@@ -84,10 +84,7 @@ Malformed input throws an `SvgParseError` with a stable `code` and the `line`, `
 Element and attribute names can be checked against SVG 1.1 and SVG 2, as types and at run time:
 
 ```ts
-import {
-  isSvgAttributeName,
-  type SvgAttributeName,
-} from "@hexlabelposition/som";
+import { isSvgAttributeName, type SvgAttributeName } from "svg-model";
 
 isSvgAttributeName("rect", "rx"); // true
 isSvgAttributeName("rect", "enable-background", "2"); // false: SVG 1.1 only
@@ -104,7 +101,7 @@ import {
   normalizeColor,
   parse,
   replaceColor,
-} from "@hexlabelposition/som";
+} from "svg-model";
 
 const icon = parse(
   '<svg><style>.a { fill: #F00 }</style><path fill="red" stroke="rgb(0 0 255)"/></svg>',
@@ -124,7 +121,7 @@ replaceColor(icon, "red", "currentColor"); // 2
 Path data is read into one plain object per command, written back in one readable form, and normalized to absolute full commands. Numbers are kept exactly; relative coordinates are summed as decimals, so `0.1 + 0.2` stays `0.3`:
 
 ```ts
-import { normalizePath, parsePath, stringifyPath } from "@hexlabelposition/som";
+import { normalizePath, parsePath, stringifyPath } from "svg-model";
 
 const path = parsePath("M10,20l5-5 10 0Z");
 // [
@@ -144,7 +141,7 @@ parsePath("M10 20 L"); // undefined: invalid path data
 Paths are measured exactly, curves and arcs included, as `getBBox()` and `getTotalLength()` measure them in browsers:
 
 ```ts
-import { getPathBounds, getPathLength, parsePath } from "@hexlabelposition/som";
+import { getPathBounds, getPathLength, parsePath } from "svg-model";
 
 getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
 // { x: 0, y: -7.5, width: 10, height: 7.5 }: the curve, not its control points
@@ -163,7 +160,7 @@ import {
   stringifyPath,
   stringifyTransform,
   transformPath,
-} from "@hexlabelposition/som";
+} from "svg-model";
 
 const list = parseTransform("translate(10,20) rotate(90)");
 // [{ type: "translate", x: 10, y: 20 }, { type: "rotate", angle: 90 }]
@@ -191,7 +188,7 @@ import {
   roundPath,
   roundPaths,
   stringify,
-} from "@hexlabelposition/som";
+} from "svg-model";
 
 minifyPath(
   roundPath(parsePath("M10.0042 20.0018 L10.0042 30.5 L20 30.5 Z")!, 2),
@@ -215,7 +212,7 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 
 ## Performance
 
-All numbers here come from the benchmark suite in [`scripts/benchmarks/`](./scripts/benchmarks/), run with `bun run bench` against the built package. Compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.8.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second som runs; below 1× means som is slower.
+All numbers here come from the benchmark suite in [`scripts/benchmarks/`](./scripts/benchmarks/), run with `bun run bench` against the built package. Compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.8.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
 
 | Input                          | `parse` vs svg-parser | `parse` vs svgson | `stringify` vs svgson |
 | ------------------------------ | --------------------- | ----------------- | --------------------- |
@@ -223,9 +220,9 @@ All numbers here come from the benchmark suite in [`scripts/benchmarks/`](./scri
 | Inkscape export, 4 KB          | 3.0×                  | 6.6×              | 1.5×                  |
 | Bootstrap Icons sprite, 1.1 MB | 3.7×                  | 13.4×             | 0.75×                 |
 
-svg-parser has no serializer. svgson's tree leaves out the XML declaration, comments, DOCTYPE, processing instructions and whitespace-only text, so it has less to write; som keeps all of them and checks that every character is allowed in XML.
+svg-parser has no serializer. svgson's tree leaves out the XML declaration, comments, DOCTYPE, processing instructions and whitespace-only text, so it has less to write; svg-model keeps all of them and checks that every character is allowed in XML.
 
-On Bun 1.4.0 (`bun run bench:bun`), som was faster than both libraries in every case, but the results varied more between runs. Numbers depend on the machine and the runtime, so run the benchmarks to compare on yours.
+On Bun 1.4.0 (`bun run bench:bun`), svg-model was faster than both libraries in every case, but the results varied more between runs. Numbers depend on the machine and the runtime, so run the benchmarks to compare on yours.
 
 ## Runtimes
 
@@ -233,11 +230,11 @@ Node.js ≥ 22, Bun ≥ 1.2.23, Chromium, Firefox and WebKit, all tested in CI.
 
 ## Non-goals
 
-som is **not** a JSX parser, a renderer, a visual editor, or a sanitizer. Parsed documents keep scripts, event handlers and external references, so a document from an untrusted source must not be injected into a page as is. som works with SVG/XML markup, not JSX.
+svg-model is **not** a JSX parser, a renderer, a visual editor, or a sanitizer. Parsed documents keep scripts, event handlers and external references, so a document from an untrusted source must not be injected into a page as is. svg-model works with SVG/XML markup, not JSX.
 
 ## Name
 
-**som** stands for **SVG Object Model**: SVG represented as a tree of plain objects. The project is called som; it is published on npm as `@hexlabelposition/som`, because the unscoped `som` name is taken.
+**svg-model** describes what the package works with: SVG as a model made of plain objects. Until v0.7 it was called som (SVG Object Model) and published as `@hexlabelposition/som`; it was renamed before v1.0, because the unscoped `som` name is taken on npm.
 
 ## Contributing
 

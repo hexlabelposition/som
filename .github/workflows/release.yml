@@ -88,7 +88,7 @@ jobs:
     # publishing from this environment.
     environment:
       name: npm
-      url: https://www.npmjs.com/package/@hexlabelposition/som
+      url: https://www.npmjs.com/package/svg-model
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

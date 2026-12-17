@@ -1,4 +1,4 @@
-import { parse } from "@hexlabelposition/som";
+import { parse } from "svg-model";
 import { parse as svgParserParse } from "svg-parser";
 import { parseSync as svgsonParse } from "svgson";
 import { test } from "vitest";
@@ -6,7 +6,7 @@ import { inputs } from "./inputs";
 
 test.for(inputs)("parse: $name", async ({ documents }, { bench }) => {
   await bench.compare(
-    bench("som", () => {
+    bench("svg-model", () => {
       for (const document of documents) parse(document);
     }),
     bench("svgson", () => {
