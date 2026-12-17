@@ -2,48 +2,37 @@
 
 **svg-model** is a zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects in any JavaScript runtime.
 
-> **Status: early development (0.x).** v0.7 covers parsing, serialization, tree helpers, the `style` and `class` attributes, typed attribute reads, element and attribute data for SVG 1.1 and SVG 2, finding, normalizing and replacing colors, parsing, serializing and normalizing path data, the bounds and length of paths, reading, composing and writing transforms and applying them to path data, and making path data and documents smaller without changing how they render. Until 1.0, any minor release may change the API. See [BACKLOG.md](./BACKLOG.md) for what is planned and [ARCHITECTURE.md](./ARCHITECTURE.md) for how it is built.
+> **0.x:** until 1.0, any minor release may change the API.
 
 ## Why
 
-Working with SVG in JavaScript today usually means combining several packages: one to parse, one for paths, one for colors, one for bounds. Each has its own data format, its own types (or none), and often years without updates.
-
-svg-model aims to replace them with one coherent toolkit built around a single document model.
+Working with SVG in JavaScript usually means combining several packages, one each to parse, to edit paths, to replace colors and to measure bounds, each with its own data format and types. svg-model does all of it on one document model.
 
 ## Principles
 
-- **One library, one model.** Parse once, run any number of operations on the same tree, serialize once.
-- **SVG as plain objects.** The tree is ordinary data with no DOM nodes or parent references: edit it with plain property access, store it as JSON or send it to a worker.
-- **Lossless round trips.** Element order, text, comments, CDATA, processing instructions, the XML declaration, DOCTYPE, namespaces, attribute order, and unknown elements and attributes all survive `parse` → `stringify`.
-- **Type-safe.** Strict public types for the whole tree, and element and attribute name types per SVG version, generated from the specifications (`SvgElementName`, `SvgAttributeName`).
-- **Fast parsing.** One pass over the input. In the benchmarks, `parse` is 3-4× faster than svg-parser and 6-13× faster than svgson; see [Performance](#performance).
-- **Zero dependencies.** Pure JavaScript with no runtime dependencies and no DOM requirement.
-- **ESM-only and tree-shakeable.** The API is made of independent functions without side effects, so a bundle contains only what you import: using `parse` does not pull in `stringify` or the `attributes` helpers.
-
-## Guarantees
-
-- **Strict parsing.** Only well-formed XML is accepted, and every error has a stable code and a source position.
-- **Bounded parsing.** External entities are never loaded, and input size, nesting depth and entity expansion are limited.
-- **No implicit interpretation.** Attribute values stay strings until a module explicitly parses them.
-- **Tree-level round trips.** The tree is kept, not the exact source text: quote style, entity spelling and whitespace inside tags are normalized.
+- **One model.** Parse once, run any number of operations on the same tree, serialize once.
+- **Plain objects.** The tree has no DOM nodes or parent references: edit it with property access, store it as JSON or send it to a worker.
+- **Lossless round trips.** Element order, text, comments, CDATA, processing instructions, the XML declaration, DOCTYPE, namespaces, attribute order, and unknown elements and attributes all survive `parse` → `stringify`. The tree is kept, not the exact source text: quote style, entity spelling and whitespace inside tags are normalized.
+- **Strict, bounded parsing.** Only well-formed XML is accepted, and every error has a stable code and a source position. External entities are never loaded, and input size, nesting depth and entity expansion are limited.
+- **No implicit interpretation.** Attribute values stay strings until a function explicitly parses them.
+- **Type-safe.** Strict types for the whole tree, and element and attribute names per SVG version, generated from the specifications (`SvgElementName`, `SvgAttributeName`).
+- **Tree-shakeable.** The API is made of independent functions without side effects, so a bundle contains only what you import: using `parse` does not pull in `stringify`.
 
 ## Features
 
-| Area             | What it covers                                                        | Version |
-| ---------------- | --------------------------------------------------------------------- | ------- |
-| **parse**        | Parse SVG into an AST                                                 | v0.1    |
-| **stringify**    | Serialize an AST back to SVG                                          | v0.1    |
-| **ast**          | `clone`, traversal, queries, type guards                              | v0.1    |
-| **attributes**   | Helpers for the `style` and `class` attributes                        | v0.1    |
-| **typed reads**  | Numbers, lengths, angles, `viewBox` and other attribute values        | v0.2    |
-| **spec types**   | Element and attribute types per SVG version, generated from the specs | v0.2    |
-| **colors**       | Extract, normalize and replace colors                                 | v0.3    |
-| **paths**        | Parse, serialize and normalize path data (`d`)                        | v0.4    |
-| **geometry**     | Bounds, center and length of path data                                | v0.5    |
-| **transforms**   | Parse, compose and apply `transform` matrices                         | v0.6    |
-| **optimization** | Rounding, compact path data, document cleanup                         | v0.7    |
-
-v0.1 to v0.7 are released. Later versions show the intended order, not dates.
+| Area             | What it covers                                                        |
+| ---------------- | --------------------------------------------------------------------- |
+| **parse**        | Parse SVG into an AST                                                 |
+| **stringify**    | Serialize an AST back to SVG                                          |
+| **ast**          | `clone`, traversal, queries, type guards                              |
+| **attributes**   | Helpers for the `style` and `class` attributes                        |
+| **typed reads**  | Numbers, lengths, angles, `viewBox` and other attribute values        |
+| **spec types**   | Element and attribute types per SVG version, generated from the specs |
+| **colors**       | Extract, normalize and replace colors                                 |
+| **paths**        | Parse, serialize and normalize path data (`d`)                        |
+| **geometry**     | Bounds, center and length of path data                                |
+| **transforms**   | Parse, compose and apply `transform` matrices                         |
+| **optimization** | Rounding, compact path data, document cleanup                         |
 
 ## Install
 
@@ -212,7 +201,7 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 
 ## Performance
 
-All numbers here come from the benchmark suite in [`scripts/benchmarks/`](./scripts/benchmarks/), run with `bun run bench` against the built package. Compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.8.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
+From the benchmark suite in [`scripts/benchmarks/`](./scripts/benchmarks/) (`bun run bench`), compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.8.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
 
 | Input                          | `parse` vs svg-parser | `parse` vs svgson | `stringify` vs svgson |
 | ------------------------------ | --------------------- | ----------------- | --------------------- |
@@ -220,9 +209,7 @@ All numbers here come from the benchmark suite in [`scripts/benchmarks/`](./scri
 | Inkscape export, 4 KB          | 3.0×                  | 6.6×              | 1.5×                  |
 | Bootstrap Icons sprite, 1.1 MB | 3.7×                  | 13.4×             | 0.75×                 |
 
-svg-parser has no serializer. svgson's tree leaves out the XML declaration, comments, DOCTYPE, processing instructions and whitespace-only text, so it has less to write; svg-model keeps all of them and checks that every character is allowed in XML.
-
-On Bun 1.4.0 (`bun run bench:bun`), svg-model was faster than both libraries in every case, but the results varied more between runs. Numbers depend on the machine and the runtime, so run the benchmarks to compare on yours.
+svg-parser has no serializer, and svgson's tree leaves out comments, DOCTYPE and whitespace-only text, so it has less to write. Numbers depend on the machine and the runtime: run the benchmarks to compare on yours.
 
 ## Runtimes
 
@@ -232,13 +219,9 @@ Node.js ≥ 22, Bun ≥ 1.2.23, Chromium, Firefox and WebKit, all tested in CI.
 
 svg-model is **not** a JSX parser, a renderer, a visual editor, or a sanitizer. Parsed documents keep scripts, event handlers and external references, so a document from an untrusted source must not be injected into a page as is. svg-model works with SVG/XML markup, not JSX.
 
-## Name
+## Documentation
 
-**svg-model** describes what the package works with: SVG as a model made of plain objects. Until v0.7 it was called som (SVG Object Model) and published as `@hexlabelposition/som`; it was renamed before v1.0, because the unscoped `som` name is taken on npm.
-
-## Contributing
-
-The project is not open for contributions yet.
+- [ARCHITECTURE.md](./ARCHITECTURE.md): the decisions behind the design and the rules the code follows
 
 ## License
 
