@@ -1,5 +1,5 @@
 // Compares the size of svg-model's optimization passes with SVGO's default preset
-// on the corpus (OPTIMIZE): the files as they are, after the
+// on the corpus (OPTIMIZE.md): the files as they are, after the
 // passes that draw the same, after all passes including the context ones,
 // and after SVGO, in bytes and gzipped at level 6, as `bun run size` does.
 //

@@ -1,8 +1,8 @@
 # Modules
 
-The design of the modules that work on attribute values: spec data, colors, paths, geometry and transforms. The rules every module follows are in ARCHITECTURE; the optimization passes are in OPTIMIZE.
+The design of the modules that work on attribute values: spec data, colors, paths, geometry and transforms. The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
 
-## 1. Spec data
+## Spec data
 
 `src/spec/generated/` is built by `scripts/generate-spec` from pinned sources and committed. The sources are chosen in A18.
 
@@ -13,21 +13,21 @@ The design of the modules that work on attribute values: spec data, colors, path
 
 ### Sources
 
-| Data                                    | SVG 1.1                                                                            | SVG 2                                                                                                                                      |
-| --------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Elements and their attributes           | Flat DTD `svg11-flat-20110816.dtd`                                                 | svgwg `master/definitions.xml`, `definitions-filters.xml`, `definitions-masking.xml`, `specs/animations/master/definitions.xml`            |
-| Attribute groups (core, conditional, …) | DTD parameter entities such as `%SVG.Core.attrib;`                                 | `<attributecategory>` entries                                                                                                              |
-| Presentation attributes                 | `%SVG.Presentation.attrib;`                                                        | `presentationattributes` of the `presentation` category, plus `geometryproperties` per element                                             |
-| Value types                             | DTD datatype entities such as `%Length.datatype;` and enumerations in `<!ATTLIST>` | `@webref/css` value syntax for presentation attributes, `@webref/idl` reflected types for other attributes, then SVG 1.1 (§1, Value types) |
-| Cross-check of element names            | -                                                                                  | `@webref/elements` (`SVG2`, `filter-effects-1`, `css-masking-1`, `svg-animations`)                                                         |
-| Browser support (separate layer)        | -                                                                                  | `@mdn/browser-compat-data`: `svg.elements` and `svg.global_attributes`                                                                     |
+| Data                                    | SVG 1.1                                                                            | SVG 2                                                                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Elements and their attributes           | Flat DTD `svg11-flat-20110816.dtd`                                                 | svgwg `master/definitions.xml`, `definitions-filters.xml`, `definitions-masking.xml`, `specs/animations/master/definitions.xml`                                 |
+| Attribute groups (core, conditional, …) | DTD parameter entities such as `%SVG.Core.attrib;`                                 | `<attributecategory>` entries                                                                                                                                   |
+| Presentation attributes                 | `%SVG.Presentation.attrib;`                                                        | `presentationattributes` of the `presentation` category, plus `geometryproperties` per element                                                                  |
+| Value types                             | DTD datatype entities such as `%Length.datatype;` and enumerations in `<!ATTLIST>` | `@webref/css` value syntax for presentation attributes, `@webref/idl` reflected types for other attributes, then SVG 1.1 ([Spec data](#spec-data), Value types) |
+| Cross-check of element names            | -                                                                                  | `@webref/elements` (`SVG2`, `filter-effects-1`, `css-masking-1`, `svg-animations`)                                                                              |
+| Browser support (separate layer)        | -                                                                                  | `@mdn/browser-compat-data`: `svg.elements` and `svg.global_attributes`                                                                                          |
 
 ### Rules
 
 - **Validity comes from the specs only.** Whether an element or attribute exists in a version is decided by the W3C sources. Browser support never adds or removes anything: the browsers do not implement all of SVG 2, but a document that uses an unsupported feature is still valid SVG 2.
 - **Browser support is separate data.** BCD's status (`deprecated`, `standard_track`) and the first supported version per engine are generated next to the spec data, for functions that ask for them explicitly. It does not narrow the v0.2 types.
 - **webref is a check, not a source.** The generator fails when the element names it reads from svgwg differ from `@webref/elements`, which catches a moved or renamed definitions file.
-- **Pinning (TOOLING §2).** svgwg is pinned to a commit SHA, the DTD to its dated URL and a SHA-256 checksum, and the npm packages to exact versions ignored by Dependabot. Updating a source is a separate commit that regenerates the data.
+- **Pinning ([Dependency policy](TOOLING.md#dependency-policy)).** svgwg is pinned to a commit SHA, the DTD to its dated URL and a SHA-256 checksum, and the npm packages to exact versions ignored by Dependabot. Updating a source is a separate commit that regenerates the data.
 - **Licenses.** The svgwg files are under the W3C Document License, the DTD under its W3C copyright notice, BCD under CC0, and webref and webidl2 under MIT. Only facts such as names, categories and types are generated, no spec text, and each generated file names its sources and their licenses in a header.
 
 ### Generator
@@ -75,23 +75,23 @@ type C = SvgAttributeName<"altGlyph", "2">; // error: altGlyph is not in SVG 2
 
 - **Version last and optional (A20).** Without a version, a name is valid if SVG 1.1 or SVG 2 defines it, which fits real files: editors still write SVG 1.1 attributes such as `enable-background`. Passing `"1.1"` or `"2"` narrows the type to one version. The types distribute over unions, so `SvgAttributeName<"rect" | "circle">` allows the attributes of either element.
 - **Only what the specs list.** Names are case-sensitive and written as the specs write them: elements without a prefix (`linearGradient`, not `svg:linearGradient`), attributes with the prefixes the specs use (`xml:space`, `xlink:href`). `data-*` attributes and attributes in editor namespaces such as `inkscape:label` are not included. The AST is not narrowed by these types: attribute values and names in `SvgElement.attributes` stay `Record<string, string>` (A4), because a parsed document may contain anything.
-- **Presentation attributes** are included through the presentation group; telling them apart from the same property in `style` is `getPresentationValue` (ARCHITECTURE §6).
+- **Presentation attributes** are included through the presentation group; telling them apart from the same property in `style` is `getPresentationValue` ([Attributes module](ARCHITECTURE.md#attributes-module)).
 
 ### Runtime checks
 
-`isSvgElementName(name, version?)` and `isSvgAttributeName(element, attribute, version?)` answer the same questions as the types at run time, with the same rules: the version is optional and means any version (A20), names are compared as the specs write them, and `data-*` or foreign-namespace attributes are not valid. They work on strings, not nodes (ARCHITECTURE §3, rule 3): pass `element.name`, or the local name of a prefixed element.
+`isSvgElementName(name, version?)` and `isSvgAttributeName(element, attribute, version?)` answer the same questions as the types at run time, with the same rules: the version is optional and means any version (A20), names are compared as the specs write them, and `data-*` or foreign-namespace attributes are not valid. They work on strings, not nodes ([Module structure](ARCHITECTURE.md#module-structure), rule 3): pass `element.name`, or the local name of a prefixed element.
 
 - **Type guards.** `isSvgElementName` narrows its argument to `SvgElementName<V>`. `isSvgAttributeName` narrows `attribute` to `SvgAttributeName<E, V>` only when the element name is a literal known at compile time; an overload for an element name known only at run time returns a plain `boolean`, since a guard there would narrow to `never` or leave nothing for the `false` branch.
-- **Lookups** use `Object.hasOwn` on the generated objects, so names such as `constructor` or `__proto__` never match `Object.prototype`. Nothing is computed or cached at import time (ARCHITECTURE §4).
-- **Bundle size** (TOOLING §1): the data is only in a bundle that imports one of these functions: a bundle of `parse` alone does not change. `isSvgAttributeName` alone is about 38 kB minified, 6.1 kB gzipped, because the generated objects also carry the value types that the typed reads need. Splitting names from value types is possible later without an API change.
+- **Lookups** use `Object.hasOwn` on the generated objects, so names such as `constructor` or `__proto__` never match `Object.prototype`. Nothing is computed or cached at import time ([Public API](ARCHITECTURE.md#public-api)).
+- **Bundle size** ([Tools](TOOLING.md#tools)): the data is only in a bundle that imports one of these functions: a bundle of `parse` alone does not change. `isSvgAttributeName` alone is about 38 kB minified, 6.1 kB gzipped, because the generated objects also carry the value types that the typed reads need. Splitting names from value types is possible later without an API change.
 
-## 2. Colors
+## Colors
 
-The colors module finds, normalizes and replaces colors (v0.3). It works with colors where they are written in the document, not with the color an element is rendered in (A22): computing that needs the whole CSS cascade, which svg-model does not implement (ARCHITECTURE §8).
+The colors module finds, normalizes and replaces colors (v0.3). It works with colors where they are written in the document, not with the color an element is rendered in (A22): computing that needs the whole CSS cascade, which svg-model does not implement ([Non-goals](ARCHITECTURE.md#non-goals)).
 
 ### Color values
 
-`parseColor(text)` reads one color and `stringifyColor(color)` writes it. Both work on strings (ARCHITECTURE §3, rule 3).
+`parseColor(text)` reads one color and `stringifyColor(color)` writes it. Both work on strings ([Module structure](ARCHITECTURE.md#module-structure), rule 3).
 
 | Notation       | Examples                                                         | `SvgColor`                                           |
 | -------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
@@ -103,7 +103,7 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 
 - **The notation is kept.** A color is parsed into the notation it is written in, so `stringifyColor` writes `#f00` back as hex and `red` as `red`. Converting between notations and comparing colors, so that `#f00` matches `red`, is a separate step, `normalizeColor`.
 - **Values are converted only to one scale per field, not clamped.** `rgb()` channels are on the 0-255 scale (`50%` is `127.5`), hues in degrees (`0.5turn` is `180`), saturation and lightness in percent, alpha from 0 to 1 (`50%` is `0.5`, the hex `80` is `128 / 255`). Values outside the range, such as `rgb(300, 0, 0)`, are kept: CSS clamps them only when it renders the color.
-- **Grammar.** The sRGB notations of CSS Color 4: the comma-separated syntax, where `rgb()` takes three numbers or three percentages, not a mix, and `hsl()` takes percentages; and the space-separated syntax with an optional `/` alpha, where numbers and percentages mix. `rgba()` and `hsla()` are the same functions. Numbers follow CSS `<number>` (ARCHITECTURE §6). Keywords and function names are ASCII case-insensitive; SVG whitespace around the color is ignored.
+- **Grammar.** The sRGB notations of CSS Color 4: the comma-separated syntax, where `rgb()` takes three numbers or three percentages, not a mix, and `hsl()` takes percentages; and the space-separated syntax with an optional `/` alpha, where numbers and percentages mix. `rgba()` and `hsla()` are the same functions. Numbers follow CSS `<number>` ([Attributes module](ARCHITECTURE.md#attributes-module)). Keywords and function names are ASCII case-insensitive; SVG whitespace around the color is ignored.
 - **Not read:** other color functions (`hwb()`, `lab()`, `oklch()`, `color()`, `color-mix()`), system colors such as `Canvas`, `none` channels, `calc()` and SVG 1.1 `icc-color(…)`. They return `undefined`, so `replaceColor` leaves them as they are. They can be added later without an API change.
 - **Writing.** Hex is lowercase and as short as possible (`#f00`, alpha digits only when the alpha is not `1`), with the alpha rounded to one of its 256 steps. `rgb()` and `hsl()` use the comma-separated syntax, which SVG 1.1 renderers read too, as `rgba()` and `hsla()` when the alpha is not `1`. `stringifyColor` throws a `TypeError` for a value that would not read back: a non-finite number, a hex channel that is not an integer from 0 to 255, a hex alpha outside 0-1, or an unknown name.
 - **Named colors** are a literal table in `named.ts` from name to hex digits (`transparent` is `00000000`). A test checks the names against `@webref/css` `<named-color>`, and a browser test checks the values against what a canvas makes of each name in Chromium, Firefox and WebKit.
@@ -116,7 +116,7 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 - **As CSS renders it.** Named colors take their CSS value, `hsl()` is converted with the algorithm in CSS Color 4, the hue wraps around, and values outside the range are clamped: `rgb(300, 0, 0)` is `#f00`, `hsl(0, 200%, 150%)` is `#fff`. A browser test compares the `hsl()` conversion with the browsers, allowing one step where engines round half-way channels differently.
 - **`currentColor` stays.** Its value is the inherited `color` property, which the color alone does not tell (see "What is not resolved"). It equals only itself.
 - **Idempotent.** A normalized color normalizes to itself and reads back from `stringifyColor` unchanged. `normalizeColor` returns a new object and throws a `TypeError` for a value that is not finite or an unknown name, as `stringifyColor` does.
-- **Bundle size** (TOOLING §1): `parseColor` alone is about 6.0 kB minified, 2.7 kB gzipped, `normalizeColor` about 4.1 kB and 2.0 kB; most of it is the named color table, which `stringifyColor` also uses to check names. A bundle of `parse` alone does not change.
+- **Bundle size** ([Tools](TOOLING.md#tools)): `parseColor` alone is about 6.0 kB minified, 2.7 kB gzipped, `normalizeColor` about 4.1 kB and 2.0 kB; most of it is the named color table, which `stringifyColor` also uses to check names. A bundle of `parse` alone does not change.
 
 ### Where colors are read
 
@@ -131,9 +131,9 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 | Animation values          | `<animate to="#f00"/>`        | No, deferred                                            |
 | Other attributes and text | `<text>#f00</text>`, `data-*` | No                                                      |
 
-- **Color properties are a fixed list:** `color`, `fill`, `stroke`, `stop-color`, `flood-color` and `lighting-color`, the presentation attributes with the `color` or `paint` value type (§1) in both versions. A test checks the list against the spec data, so `colors` depends on `attributes` only and pulls no spec data into a bundle (ARCHITECTURE §3, rule 2).
+- **Color properties are a fixed list:** `color`, `fill`, `stroke`, `stop-color`, `flood-color` and `lighting-color`, the presentation attributes with the `color` or `paint` value type ([Spec data](#spec-data)) in both versions. A test checks the list against the spec data, so `colors` depends on `attributes` only and pulls no spec data into a bundle ([Module structure](ARCHITECTURE.md#module-structure), rule 2).
 - **By syntax (A21).** A color property is read on any element, and a value that does not parse as a color or paint is skipped, not reported as an error: `fill="freeze"` on `<animate>` is an animation attribute, not a paint, and is left alone.
-- **`style` attributes** are scanned with the same tokenizer as `parseStyle` (ARCHITECTURE §6). Replacing a color rewrites only the value of that declaration; `!important`, other declarations, comments and spacing stay as they are.
+- **`style` attributes** are scanned with the same tokenizer as `parseStyle` ([Attributes module](ARCHITECTURE.md#attributes-module)). Replacing a color rewrites only the value of that declaration; `!important`, other declarations, comments and spacing stay as they are.
 - **`<style>` elements** are common in editor exports: Illustrator writes `.st0{fill:#D1DAE5;}` and applies it with `class`. Their text is split into rules with the same tokenizer, and colors are read and replaced in declaration values only, inside at-rules such as `@media` too. A selector like `#fff` is an ID, not a color, and is never touched. CDATA sections and text nodes are rewritten in place, so a round trip keeps them (A6). A `<style>` element whose `type` is set and is not `text/css` is skipped.
 
 ### What is not resolved
@@ -167,12 +167,12 @@ replaceColor(document, "red", "#00f"); // 2
 - **Only the color is rewritten.** In an attribute, the whitespace around it stays; in a declaration, `!important`, other declarations, comments and spacing stay; after `url(…)`, only the fallback changes. A declaration value with a comment inside, such as `fill: red /* x */`, is not a color and is left alone.
 - **The count is returned.** `replaceColor` returns how many colors it replaced, which the caller cannot see otherwise (A17).
 - **`<style>` elements** are recognized by the unprefixed name `style`, as `getPresentationValue` ignores prefixed elements; color attributes are read on any element (A21). The text is split into rules by `scanStylesheet` in `shared`: at-rules that hold rules (`@media`, `@supports`, `@container`, `@layer`, `@scope`, `@starting-style`, `@document`, `@keyframes`, with or without a vendor prefix) are read recursively, the block of any other at-rule is read as declarations, and nested CSS rules inside a declaration block are skipped. Each text and CDATA child is read on its own, so a rule split by an XML comment is not read.
-- **Corpus.** For every fixture and icon, replacing each color the document has with one it does not have changes exactly the uses `extractColors` reports for it, nothing else moves, and the result still round-trips (TOOLING §1).
-- **Bundle size** (TOOLING §1): `extractColors` alone is about 11.6 kB minified, 4.6 kB gzipped, `replaceColor` about 13.9 kB and 5.5 kB, most of it `parseColor` with the named color table. A bundle of `parse` alone does not change.
+- **Corpus.** For every fixture and icon, replacing each color the document has with one it does not have changes exactly the uses `extractColors` reports for it, nothing else moves, and the result still round-trips ([Tools](TOOLING.md#tools)).
+- **Bundle size** ([Tools](TOOLING.md#tools)): `extractColors` alone is about 11.6 kB minified, 4.6 kB gzipped, `replaceColor` about 13.9 kB and 5.5 kB, most of it `parseColor` with the named color table. A bundle of `parse` alone does not change.
 
-## 3. Paths
+## Paths
 
-The paths module reads, writes and normalizes path data, the value of `d` (v0.4). `parsePath(text)` and `stringifyPath(path)` work on strings (ARCHITECTURE §3, rule 3); normalization converts relative commands to absolute and shorthand commands to full ones. This section records the data model and parsing, how numbers are kept and how path data is written (A23), and normalization.
+The paths module reads, writes and normalizes path data, the value of `d` (v0.4). `parsePath(text)` and `stringifyPath(path)` work on strings ([Module structure](ARCHITECTURE.md#module-structure), rule 3); normalization converts relative commands to absolute and shorthand commands to full ones. This section records the data model and parsing, how numbers are kept and how path data is written (A23), and normalization.
 
 ### Data model
 
@@ -189,23 +189,23 @@ parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
 // ]
 ```
 
-- **Named fields, not value arrays.** The SVG 2 `getPathData()` draft uses `{ type, values: [...] }`; named fields (`x1`, `y1`, `x2`, `y2`, `x`, `y`, `rx`, `ry`, `rotation`) let TypeScript check each command and read like the colors (§2). Each command has its own type, such as `SvgCubicCurveTo` or `SvgArcTo`, with both letters: `"C" | "c"`.
+- **Named fields, not value arrays.** The SVG 2 `getPathData()` draft uses `{ type, values: [...] }`; named fields (`x1`, `y1`, `x2`, `y2`, `x`, `y`, `rx`, `ry`, `rotation`) let TypeScript check each command and read like the colors ([Colors](#colors)). Each command has its own type, such as `SvgCubicCurveTo` or `SvgArcTo`, with both letters: `"C" | "c"`.
 - **Arc flags are booleans**, `largeArc` and `sweep`, written as `0` and `1`. Arc radii are kept as written, including a negative sign, which renderers ignore.
 - **One segment per set of arguments.** A letter followed by several sets is the command repeated, and the sets after `M` or `m` are `L` or `l` (see Output format). `Z` and `z` mean the same and keep their case.
-- **The path is a plain array.** No wrapper object, so it can be edited, mapped and stored as JSON like the AST (ARCHITECTURE §2).
+- **The path is a plain array.** No wrapper object, so it can be edited, mapped and stored as JSON like the AST ([Data model](ARCHITECTURE.md#data-model)).
 
 ### Parsing
 
-- **Grammar.** SVG 1.1 and SVG 2 path data: the first command is `M` or `m`; arguments are separated by SVG whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`M0-1`, `l.5.5`); a comma may stand between sets of arguments but not before the first one or after the last one; `Z` takes no arguments; an arc flag is one `0` or `1`, so `a5 5 0 015 5` reads. Numbers follow CSS `<number>` with the scanner of the typed reads (ARCHITECTURE §6): `.5` and `1e3`, but not `5.`, which SVG 1.1 allowed and browsers reject; a number too large to be finite is invalid. The SVG 2 draft's bearing command `B` is not read, as no browser implements it.
+- **Grammar.** SVG 1.1 and SVG 2 path data: the first command is `M` or `m`; arguments are separated by SVG whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`M0-1`, `l.5.5`); a comma may stand between sets of arguments but not before the first one or after the last one; `Z` takes no arguments; an arc flag is one `0` or `1`, so `a5 5 0 015 5` reads. Numbers follow CSS `<number>` with the scanner of the typed reads ([Attributes module](ARCHITECTURE.md#attributes-module)): `.5` and `1e3`, but not `5.`, which SVG 1.1 allowed and browsers reject; a number too large to be finite is invalid. The SVG 2 draft's bearing command `B` is not read, as no browser implements it.
 - **Empty is valid.** Empty text or whitespace only is an empty path, `[]`, which SVG defines as rendering nothing.
 - **Invalid is `undefined`, as a whole.** Browsers draw the commands before an error, but a path cut at the error would lose the rest when written back, so `parsePath` returns `undefined`, as the typed reads do (A21). A function that reads the valid prefix can be added for geometry if it needs one.
-- **Corpus.** Every one of the 35,317 `d` attributes in the fixtures and icon sets parses, reads back from `stringifyPath` unchanged, and is written the same way again (TOOLING §1). Property-based tests check the same for random paths, and that any valid spelling of a random path, with or without repeated letters, separators and exponents, reads as that path.
-- **Bundle size** (TOOLING §1): `parsePath` alone is about 1.5 kB minified, 0.7 kB gzipped, `stringifyPath` 1.0 kB and 0.5 kB. A bundle of `parse` alone does not change.
+- **Corpus.** Every one of the 35,317 `d` attributes in the fixtures and icon sets parses, reads back from `stringifyPath` unchanged, and is written the same way again ([Tools](TOOLING.md#tools)). Property-based tests check the same for random paths, and that any valid spelling of a random path, with or without repeated letters, separators and exponents, reads as that path.
+- **Bundle size** ([Tools](TOOLING.md#tools)): `parsePath` alone is about 1.5 kB minified, 0.7 kB gzipped, `stringifyPath` 1.0 kB and 0.5 kB. A bundle of `parse` alone does not change.
 
 ### Numbers
 
 - **Read exactly.** Each number is parsed into the JavaScript number nearest to the text, as `Number()` does, and nothing is rounded: `0.1` is read as the double nearest 0.1. Browsers keep path coordinates as 32-bit floats, so a double keeps more than any renderer uses.
-- **Written in the shortest form that reads back.** `stringifyPath` writes each number as ECMAScript `Number.prototype.toString` does: the shortest decimal that parses to the same double, such as `0.1`, `-3.5`, `1e-7` or `1e+21`. The exponent forms are valid in the SVG 1.1 and SVG 2 path grammars. `-0` is written as `0`, and `NaN` or an infinity throws a `TypeError`, as in `stringifyColor` (§2). So writing never changes a value, and a path that is read and written again has exactly the numbers it had. Of about 1.55 million numbers in the `d` attributes of the icon corpus, every one is written back with the same value; only the spelling of 3 numbers changes, from `10e-4` to `0.001` and similar.
+- **Written in the shortest form that reads back.** `stringifyPath` writes each number as ECMAScript `Number.prototype.toString` does: the shortest decimal that parses to the same double, such as `0.1`, `-3.5`, `1e-7` or `1e+21`. The exponent forms are valid in the SVG 1.1 and SVG 2 path grammars. `-0` is written as `0`, and `NaN` or an infinity throws a `TypeError`, as in `stringifyColor` ([Colors](#colors)). So writing never changes a value, and a path that is read and written again has exactly the numbers it had. Of about 1.55 million numbers in the `d` attributes of the icon corpus, every one is written back with the same value; only the spelling of 3 numbers changes, from `10e-4` to `0.001` and similar.
 - **No implicit rounding.** Rounding loses data, and how much is acceptable depends on the use: 2-3 decimal places are enough for a 24×24 icon, not for a map. A precision is therefore never applied by default. Rounding is an explicit step, done with optimization or as an option of `stringifyPath` when one is needed (A15).
 - **Exact sums.** Converting a relative command to an absolute one adds coordinates, and reflecting a control point for a shorthand command computes `2 × current − control`. In doubles this shows binary noise, such as `0.1 + 0.2 = 0.30000000000000004`, for about one sum in five of random decimals. Normalization removes the noise without rounding away data: a result is rounded to the larger number of decimal places of its operands, counted from their shortest form, which is exactly the decimal result. `M0.1 0 l0.2 0` becomes `M0.1 0 L0.3 0`. Doubling does not add decimal places. The tests check the sums against integer arithmetic.
 
@@ -217,16 +217,16 @@ parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
 M10,20l5-5 10 0h10 .5Z   →   M10 20 l5 -5 l10 0 h10 h0.5 Z
 ```
 
-- **Commands are kept as written.** Absolute and relative letters, shorthand commands (`H`, `V`, `S`, `T`) and the case of `Z` stay as they are; converting them is normalization, as converting color notations is (§2).
+- **Commands are kept as written.** Absolute and relative letters, shorthand commands (`H`, `V`, `S`, `T`) and the case of `Z` stay as they are; converting them is normalization, as converting color notations is ([Colors](#colors)).
 - **Every segment has its letter.** A command letter followed by several sets of arguments is the same command repeated, and numbers after `M` or `m` are an implicit `L` or `l`. Each set is written with its own letter, which is what it means: `M0 0 10 10` is written `M0 0 L10 10`. Repeated letters are a lexical detail, like quote style in XML, so the tree-level round trip (A6) holds: `parsePath(stringifyPath(path))` equals `path` for any path from `parsePath`, and writing it again gives the same text.
 - **One separator.** The letter is followed directly by its first number, numbers are separated by one space, segments by one space, and there is no space at the start or the end: `M10 20 L30 40 A5 5 0 0 1 50 60 Z`. A negative number or one that starts with `.` is still separated by a space, leading zeros are written (`0.5`), and arc flags are written as `0` and `1`. An empty path is `""`.
-- **Compact output is optimization.** The shortest form, without spaces before `-` or `.`, without repeated letters, with joined arc flags (`a5 5 0 0150 60`), and choosing relative or absolute per segment, saves bytes but is harder to read and to compare in a diff. `minifyPath` writes it, and `roundPath` rounds, with the optimization passes (OPTIMIZE).
+- **Compact output is optimization.** The shortest form, without spaces before `-` or `.`, without repeated letters, with joined arc flags (`a5 5 0 0150 60`), and choosing relative or absolute per segment, saves bytes but is harder to read and to compare in a diff. `minifyPath` writes it, and `roundPath` rounds, with the optimization passes ([OPTIMIZE](OPTIMIZE.md)).
 
 Most paths in the icon corpus are already close to this form: Tabler Icons writes `M6 8l5 8`, which becomes `M6 8 l5 8`. Over the whole corpus the output is about 25% longer than the input, mostly from the separators and repeated letters that minified icons such as Simple Icons leave out.
 
 ### Normalization
 
-`normalizePath(path)` converts segments to one form, so that paths drawn the same way are written the same way, as `normalizeColor` does for colors (§2):
+`normalizePath(path)` converts segments to one form, so that paths drawn the same way are written the same way, as `normalizeColor` does for colors ([Colors](#colors)):
 
 ```ts
 stringifyPath(normalizePath(parsePath("M10 20 h5 v5 s5 5 10 0 t10 0 z")!));
@@ -237,16 +237,16 @@ stringifyPath(normalizePath(parsePath("M10 20 h5 v5 s5 5 10 0 t10 0 z")!));
 - **Arcs are kept as arcs.** Radii, rotation and flags stay as written, including a negative radius or a zero one, which draws a line. Converting arcs to curves changes the geometry and is not normalization.
 - **Numbers.** Absolute numbers are copied as they are, and computed ones are exact decimal sums (see Numbers): over the corpus, plain double sums show noise in 8,954 of the 35,317 paths, and the exact sums differ from them by at most 5 × 10⁻¹⁴ of the value. Numbers are not checked; `stringifyPath` throws for one that is not finite.
 - **Idempotent and new.** A normalized path normalizes to itself, and the result is a new array of new segments. The first segment must be `M` or `m` and every type known, or a `TypeError` is thrown, as in `stringifyPath`. Every path in the corpus normalizes, and the result reads back from `stringifyPath` unchanged.
-- **Values only, for now.** `normalizePath` works on segments (ARCHITECTURE §3, rule 3). Normalizing every `d` in a document is `parsePath`, `normalizePath` and `stringifyPath` over the elements; a helper for that can come with the optimization passes.
-- **Bundle size** (TOOLING §1): `normalizePath` alone is about 1.7 kB minified, 0.7 kB gzipped.
+- **Values only, for now.** `normalizePath` works on segments ([Module structure](ARCHITECTURE.md#module-structure), rule 3). Normalizing every `d` in a document is `parsePath`, `normalizePath` and `stringifyPath` over the elements; a helper for that can come with the optimization passes.
+- **Bundle size** ([Tools](TOOLING.md#tools)): `normalizePath` alone is about 1.7 kB minified, 0.7 kB gzipped.
 
-## 4. Geometry
+## Geometry
 
-The geometry module measures path data (v0.5). It works on path segments, not on elements (ARCHITECTURE §3, rule 3): `getPathBounds(parsePath(d)!)`. This section records how bounds are measured (A24) and how length is measured (A25).
+The geometry module measures path data (v0.5). It works on path segments, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3): `getPathBounds(parsePath(d)!)`. This section records how bounds are measured (A24) and how length is measured (A25).
 
 ### Bounds
 
-`getPathBounds(path)` returns an `SvgBounds`, `{ x, y, width, height }` like `SvgViewBox` (ARCHITECTURE §6), or `undefined` for an empty path:
+`getPathBounds(path)` returns an `SvgBounds`, `{ x, y, width, height }` like `SvgViewBox` ([Attributes module](ARCHITECTURE.md#attributes-module)), or `undefined` for an empty path:
 
 ```ts
 getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
@@ -257,11 +257,11 @@ getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
 - **Arcs as SVG draws them.** An arc is converted to its center form as SVG 2 appendix B.2.4 defines it: negative radii are used as positive, radii too small to reach the end point are scaled up, and an arc with a zero radius is a straight line. An extreme counts only strictly inside the arc, since an end point is already known exactly.
 - **Only what is drawn.** A moveto that no command follows draws nothing and is left out; a path that draws nothing, such as `M10 20`, has zero-size bounds at its last point, as in browsers. Segments of zero length count: the path passes through their point.
 - **Browsers differ on degenerate paths.** In Chromium and Firefox, `getBBox()` leaves a moveto at the end of a path out of a path of lines but counts it in a path with curves, and counts segments of zero length in Chromium for lines only and in Firefox not at all. svg-model follows the geometry rather than these engine details, and the browser tests leave such paths out.
-- **Not included:** the stroke, markers and `transform`. A stroke depends on width, joins, caps and the miter limit. Bounds of a transformed path are the bounds of `transformPath`'s result (§5), not the transformed box.
-- **The center is the middle of the bounds.** `{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }`; a function for it would only wrap one line, as for distinct colors (§2).
-- **Numbers are not rounded.** End points come from `normalizePath` and are exact decimals (§3); extremes are computed in doubles and keep their rounding error, about 10⁻¹⁵ of the value. Rounding is left to the caller, as everywhere (A23).
+- **Not included:** the stroke, markers and `transform`. A stroke depends on width, joins, caps and the miter limit. Bounds of a transformed path are the bounds of `transformPath`'s result ([Transforms](#transforms)), not the transformed box.
+- **The center is the middle of the bounds.** `{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }`; a function for it would only wrap one line, as for distinct colors ([Colors](#colors)).
+- **Numbers are not rounded.** End points come from `normalizePath` and are exact decimals ([Paths](#paths)); extremes are computed in doubles and keep their rounding error, about 10⁻¹⁵ of the value. Rounding is left to the caller, as everywhere (A23).
 - **Tests.** Unit tests cover each command and the cases above; property tests compare 500 random paths per run with `getBBox()` in Chromium, Firefox and WebKit to within 0.5% of the path's size, which allows for 32-bit floats and for browsers drawing arcs as cubic curves: Chromium is off by up to about 0.1% on thin ellipses, where svg-model matches 10⁶ points sampled along the arc, while a missed extreme is off by far more. Arcs in these paths have radii within a factor of 10. Every path in the corpus has finite bounds that contain the end point of each segment.
-- **Bundle size** (TOOLING §1): `getPathBounds` alone is about 4.1 kB minified, 1.8 kB gzipped, including `normalizePath`.
+- **Bundle size** ([Tools](TOOLING.md#tools)): `getPathBounds` alone is about 4.1 kB minified, 1.8 kB gzipped, including `normalizePath`.
 
 ### Length
 
@@ -277,11 +277,11 @@ getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 - **Browsers are less exact.** Chromium and Firefox draw arcs as cubic curves and measure them about 0.014% longer for a circle and up to about 0.04% for a thin ellipse, and measure small curves with a fixed tolerance, such as 2.5 × 10⁻⁵ relative for a curve of length 1.5 in Firefox. Lines are exact in both. Firefox measures a curve whose control points lie on the line through its end points as that line, so `M0 0 C0 10 0 0 0 1` has length 1 and `M0 0 Q0 10 0 0` length 0, and a curve whose control points are off that line by less than about 0.03, whatever its size, up to a third too short: `M0 0 Q-1000 0.001 1000 0` has length 1130 instead of 1667. svg-model follows the geometry.
 - **No precision option and no rounding.** The tolerance is fixed: a length is cheap at this precision, so a lower one would not save enough to need an option (A15), and the result is not rounded (A23).
 - **Tests.** Unit tests compare with known lengths and with polylines of 2 × 10⁷ pieces near cusps; property tests compare random paths with polylines of 20,000 pieces per segment, which are shorter than the curve, and 500 random paths per run with `getTotalLength()` in Chromium, Firefox and WebKit to within 0.1%, leaving out paths with a curve whose control points are within 0.05 of a line. 30,000 random paths found no further error. In the corpus, every length lies between the polyline through the end points and, for paths without arcs, the control polygons.
-- **Bundle size** (TOOLING §1): `getPathLength` alone is about 5.0 kB minified, 2.3 kB gzipped, including `normalizePath`.
+- **Bundle size** ([Tools](TOOLING.md#tools)): `getPathLength` alone is about 5.0 kB minified, 2.3 kB gzipped, including `normalizePath`.
 
-## 5. Transforms
+## Transforms
 
-The transforms module reads, writes and composes the values of `transform`, `gradientTransform` and `patternTransform` (v0.6). Like the paths module, it works on strings and plain objects, not on elements (ARCHITECTURE §3, rule 3): `parseTransform(el.attributes.transform)`. This section records the matrix model and the grammar (A26), and how path data, arcs included, is transformed (A27).
+The transforms module reads, writes and composes the values of `transform`, `gradientTransform` and `patternTransform` (v0.6). Like the paths module, it works on strings and plain objects, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3): `parseTransform(el.attributes.transform)`. This section records the matrix model and the grammar (A26), and how path data, arcs included, is transformed (A27).
 
 ### Matrix model
 
@@ -294,9 +294,9 @@ getTransformMatrix(parseTransform("translate(10 20) scale(2)")!);
 
 - **2D only.** SVG transforms are 2D affine maps, and six numbers are all such a map needs. `DOMMatrix` is not a plain object (A4) and does not exist in Node.js (A5).
 - **Written left to right, applied right to left.** A list is the product of its functions in the order written, so the last one applies to a point first, as SVG defines it: `translate(10 20) scale(2)` scales, then translates. `multiplyMatrix(m, n)` returns `m × n`, which applies `n` first, as `DOMMatrix.multiply` does.
-- **Functions.** `getTransformMatrix(list)`, `multiplyMatrix(m, n)`, `invertMatrix(m)`, which returns `undefined` when the determinant is 0 or not finite, and `transformPoint(m, point)` with an `SvgPoint`, `{ x, y }`. There is no exported identity: an exported object can be mutated by any caller, which is shared state (ARCHITECTURE §4), and `getTransformMatrix([])` returns a new one. Writing a matrix is `stringifyTransform([{ type: "matrix", ...m }])`; a function for it would only wrap one line, as for the center of bounds (§4).
+- **Functions.** `getTransformMatrix(list)`, `multiplyMatrix(m, n)`, `invertMatrix(m)`, which returns `undefined` when the determinant is 0 or not finite, and `transformPoint(m, point)` with an `SvgPoint`, `{ x, y }`. There is no exported identity: an exported object can be mutated by any caller, which is shared state ([Public API](ARCHITECTURE.md#public-api)), and `getTransformMatrix([])` returns a new one. Writing a matrix is `stringifyTransform([{ type: "matrix", ...m }])`; a function for it would only wrap one line, as for the center of bounds ([Geometry](#geometry)).
 - **Exact right angles.** Angles are reduced to one turn in degrees, where `%` is exact, before they are converted to radians, and multiples of 90° give exact sines and cosines, 0 and ±1; for skews, multiples of 45° give exact tangents. Otherwise `rotate(90)` would leave noise, since `Math.cos(Math.PI / 2)` is 6 × 10⁻¹⁷. A skew by 90° keeps the tangent of the double nearest π/2, about 1.6 × 10¹⁶, as browsers compute it, rather than an infinity. Other values are computed in doubles and not rounded (A23), and `-0` is written as `0`.
-- **Only the list.** `transform-origin`, `transform-box`, the transforms of ancestors, `viewBox` and nested `svg` elements move an element too, but they are not part of the value, so they are not applied, as the colors module does not resolve inheritance (§2). The matrix from the root to an element (the CTM) can be built later on top of these functions.
+- **Only the list.** `transform-origin`, `transform-box`, the transforms of ancestors, `viewBox` and nested `svg` elements move an element too, but they are not part of the value, so they are not applied, as the colors module does not resolve inheritance ([Colors](#colors)). The matrix from the root to an element (the CTM) can be built later on top of these functions.
 
 ### Grammar
 
@@ -313,7 +313,7 @@ parseTransform("translate(10,20) rotate(45 5 5)");
 - **SVG 1.1, as browsers apply it.** SVG 2 gives the `transform` attribute the syntax of the CSS `transform` property, extended by the SVG 1.1 one, but Chromium, Firefox and WebKit apply only the SVG 1.1 syntax in the attributes: `rotate(45deg)`, `translate(10px)`, `translateX(10)`, `skew(10)`, `none` and `ROTATE(45)` are ignored there as a whole, and work only in `style`. `parseTransform` reads what browsers draw, so a list it reads is never a transform browsers leave out, and baking one into path data never changes the picture.
 - **Functions.** `matrix(a b c d e f)`, `translate(x [y])`, `scale(x [y])`, `rotate(angle [cx cy])`, `skewX(angle)` and `skewY(angle)`, each its own type (`SvgTranslateFunction`, …). Names are case-sensitive. Every argument is a plain number: lengths in user units, angles in degrees.
 - **Separators.** Arguments are separated by whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`translate(-10-20)`, `translate(1.5.5)`); functions by whitespace, one comma, or nothing (`translate(10)scale(2)`). Whitespace may stand before `(` and inside the parentheses. A comma must stand between two arguments or two functions, not at the start or the end. The SVG 1.1 grammar allows several commas between functions, which only Firefox reads; Chromium and WebKit do not, and neither does svg-model.
-- **Numbers** follow CSS `<number>`, with the scanner of the typed reads and of path data (ARCHITECTURE §6, §3): `.5` and `1e3`, but not `5.`, which browsers reject too; a number too large to be finite is invalid.
+- **Numbers** follow CSS `<number>`, with the scanner of the typed reads and of path data ([Attributes module](ARCHITECTURE.md#attributes-module), [Paths](#paths)): `.5` and `1e3`, but not `5.`, which browsers reject too; a number too large to be finite is invalid.
 - **Optional arguments are kept as written.** `translate(10)` has no `y` and `rotate(45)` no center, so a list writes back as it was read. The defaults, a `y` of 0 for `translate`, `y = x` for `scale` and the origin for `rotate`, are applied when composing.
 - **Empty and invalid.** Empty text or whitespace only is an empty list, the identity, as SVG 1.1 defines it. An invalid list is `undefined` as a whole, as for path data (A21); browsers ignore an invalid `transform` as a whole too.
 - **The CSS property is not read.** `transform` in `style` uses the CSS syntax, with units, more functions and `none`, and percentages that need the reference box of `transform-box`. Reading it is a separate function with its own types, added when it is needed.
@@ -326,17 +326,17 @@ parseTransform("translate(10,20) rotate(45 5 5)");
 translate(10,20)rotate(45,5,5)   →   translate(10 20) rotate(45 5 5)
 ```
 
-- **One separator.** As in path data (§3), one space separates arguments and functions, with no space at the start, the end or around the parentheses. Optional arguments are written when they are given; `rotate` with only one of `cx` and `cy` throws a `TypeError`.
-- **Numbers** are written in their shortest form, `-0` as `0`, and `NaN` or an infinity throws a `TypeError`, as in `stringifyPath` (§3). An unknown `type` or a missing argument throws too.
+- **One separator.** As in path data ([Paths](#paths)), one space separates arguments and functions, with no space at the start, the end or around the parentheses. Optional arguments are written when they are given; `rotate` with only one of `cx` and `cy` throws a `TypeError`.
+- **Numbers** are written in their shortest form, `-0` as `0`, and `NaN` or an infinity throws a `TypeError`, as in `stringifyPath` ([Paths](#paths)). An unknown `type` or a missing argument throws too.
 - **Round trip.** `parseTransform(stringifyTransform(list))` equals `list` for any list from `parseTransform`, and writing it again gives the same text. An empty list is `""`.
-- **No decomposition.** Writing a matrix as shorter functions, such as `translate(10)` for `matrix(1 0 0 1 10 0)`, is optimization: `minifyTransform` does it (OPTIMIZE).
+- **No decomposition.** Writing a matrix as shorter functions, such as `translate(10)` for `matrix(1 0 0 1 10 0)`, is optimization: `minifyTransform` does it ([OPTIMIZE](OPTIMIZE.md)).
 
 ### Tests and size
 
 - **Browsers.** The tests check in Chromium, Firefox and WebKit that browsers ignore every list `parseTransform` rejects, that 300 random lists per run, written with random separators and spacing, have as many functions in `transform.baseVal` as `parseTransform` reads, and that `getCTM()` gives the matrix of `getTransformMatrix` for 500 random lists per run, to within 10⁻⁴ of the largest value of the matrix or the arguments, angles included, as browsers compute in 32-bit floats in places, plus four times the change that rounding the arguments to 32-bit floats makes to the matrix: WebKit keeps them so, and the error of an angle grows with the center of the rotation and the matrices before it, to 0.21 in `e` for `matrix(-0.15 782.27 772.49 999.97 -337.67 -999.89) rotate(-719.9 -627.48 0.16)`; and plus four times 2⁻²⁴ of the product of the absolute matrices, with a rotation about a center as three matrices, which bounds the rounding of a product in 32-bit floats: Firefox is off by 0.2 in `e` for `translate(-999.86 999.97) matrix(-381.07 248.08 -977.23 746.64 -72.72 476.44) skewY(44.6) rotate(-0.4 999.84 986.53)`. The tolerance is as tight as without these two terms for nearly all lists. Lists with a function without an inverse are left out of that comparison: Firefox gives the identity for them, since an element with such a transform is not rendered.
 - **Properties.** Any valid spelling of a random list reads as that list; the matrix of a list maps a point as its functions do one by one; a matrix times its inverse is the identity.
 - **Corpus.** Every transform list in the fixtures and icon sets parses, reads back from `stringifyTransform` unchanged and has a finite matrix. The corpus has only 6 of them, all `matrix`, from Inkscape and Illustrator, so the browser tests carry the grammar.
-- **Bundle size** (TOOLING §1): `parseTransform` alone is about 1.4 kB minified, 0.7 kB gzipped, `stringifyTransform` 1.0 kB and 0.5 kB, `getTransformMatrix` 1.0 kB and 0.6 kB.
+- **Bundle size** ([Tools](TOOLING.md#tools)): `parseTransform` alone is about 1.4 kB minified, 0.7 kB gzipped, `stringifyTransform` 1.0 kB and 0.5 kB, `getTransformMatrix` 1.0 kB and 0.6 kB.
 
 ### Transforming path data
 
@@ -356,17 +356,17 @@ stringifyPath(
 // "M0 0 L0 10 A5 5 0 0 1 -10 10"
 ```
 
-- **Normalized.** Relative commands and `H` and `V` cannot keep their form under a rotation, so the path is normalized first (§3) and the result is `SvgNormalizedPathSegment[]`. Lines and Bézier curves map exactly by mapping their end and control points.
-- **Arcs stay arcs (A27).** An affine map turns an ellipse into an ellipse, so an arc maps to an arc exactly; converting it to curves would change the geometry (§3). The new radii and rotation are the singular values and the direction of the matrix's linear part applied to the axes of the ellipse. `largeArc` is kept, since the map keeps the share of the ellipse an arc covers, and `sweep` flips when the determinant is negative, since a reflection reverses the direction.
+- **Normalized.** Relative commands and `H` and `V` cannot keep their form under a rotation, so the path is normalized first ([Paths](#paths)) and the result is `SvgNormalizedPathSegment[]`. Lines and Bézier curves map exactly by mapping their end and control points.
+- **Arcs stay arcs (A27).** An affine map turns an ellipse into an ellipse, so an arc maps to an arc exactly; converting it to curves would change the geometry ([Paths](#paths)). The new radii and rotation are the singular values and the direction of the matrix's linear part applied to the axes of the ellipse. `largeArc` is kept, since the map keeps the share of the ellipse an arc covers, and `sweep` flips when the determinant is negative, since a reflection reverses the direction.
 - **Exact for similarities.** When the linear part is a rotation with a uniform scale (`a = d, b = −c`), the radii are multiplied by the scale and its angle is added to the rotation; mirrored (`a = −d, b = c`), the axes are reflected, so the rotation becomes the angle minus the rotation. The angle is that of `(a, b)`, exact for right angles, and the rotation is reduced to one turn. A translation keeps radii, rotation and flags as written, a zero or negative radius too.
 - **Other matrices.** When the images of the two semi-axes are still perpendicular, as for a scale of an ellipse aligned with the axes, they are the new semi-axes: each radius stays with its axis, and the rotation is the direction of the image of the x axis, so `scale(3 1)` turns `A10 5 90` into `A10 15 90`. Otherwise a closed-form 2×2 singular value decomposition in doubles gives the larger radius as `rx`, the smaller one as `|det| / rx`, which keeps its precision on thin ellipses, and the rotation in degrees in [0, 180). Equal radii get a rotation of 0, whatever the matrix.
 - **Radii are not corrected.** SVG scales radii too small to reach the end point up uniformly until the ellipse passes through both ends (SVG 2 appendix B.2.5). An affine map keeps midpoints and ratios along a line, so a renderer scales the transformed radii up to the image of the corrected ellipse, and the radii are transformed as written, made positive. An arc with a zero radius is a line and becomes `L`.
 - **Singular matrices.** With a determinant of 0, the path collapses onto a line or a point. Lines and curves map as above, and an arc becomes `L` segments to its extremes along that line and to its end point, which is its exact image. Browsers do not render an element whose transform is singular, so the result drawn without the transform is a different picture; baking transforms into paths (v0.7) has to skip such matrices.
-- **Numbers.** Points are mapped in doubles and not rounded (A23). A translation alone adds coordinates with the exact decimal sums of normalization (§3), so `translate(0.1)` moves `M0.2 0` to `M0.3 0`.
-- **Measuring.** Bounds and length of a transformed path are those of the result (§4).
+- **Numbers.** Points are mapped in doubles and not rounded (A23). A translation alone adds coordinates with the exact decimal sums of normalization ([Paths](#paths)), so `translate(0.1)` moves `M0.2 0` to `M0.3 0`.
+- **Measuring.** Bounds and length of a transformed path are those of the result ([Geometry](#geometry)).
 - **Tests.** Unit tests cover each command, similarities, scales, the general case and singular matrices. Property tests draw random paths through random matrices that squeeze shapes by at most a factor of 10: points sampled along the path and mapped lie on the result, on the curve at the same parameter or on the arc's ellipse between its ends; the result has the bounds of the mapped points; a similarity scales the length by its scale; and the inverse matrix gives the path back. In Chromium, Firefox and WebKit, `isPointInStroke()` finds the mapped points on the result drawn with a stroke of 2% of its largest coordinate, for 300 random paths per run: Firefox and WebKit test a point against a curve drawn as a few lines, off by 0.23% of that coordinate on a path the tests found, while a wrongly mapped point is off by far more. Every path in the corpus, drawn through a matrix that skews, has the mapped end points and finite bounds that contain them, and the inverse gives them back.
-- **Bundle size** (TOOLING §1): `transformPath` alone is about 5.6 kB minified, 2.5 kB gzipped, including `normalizePath` and `getTransformMatrix`.
+- **Bundle size** ([Tools](TOOLING.md#tools)): `transformPath` alone is about 5.6 kB minified, 2.5 kB gzipped, including `normalizePath` and `getTransformMatrix`.
 
 ### Module
 
-The `transforms` folder holds `parseTransform`, `stringifyTransform`, the transform types and the matrix functions, and uses only `shared`, for the number scanner. `transformPath` lives in `geometry`, next to the center form of arcs it needs, so `geometry` uses `transforms` too (ARCHITECTURE §3).
+The `transforms` folder holds `parseTransform`, `stringifyTransform`, the transform types and the matrix functions, and uses only `shared`, for the number scanner. `transformPath` lives in `geometry`, next to the center form of arcs it needs, so `geometry` uses `transforms` too ([Module structure](ARCHITECTURE.md#module-structure)).

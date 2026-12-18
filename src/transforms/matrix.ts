@@ -125,7 +125,7 @@ export function multiplyMatrix(m: SvgMatrix, n: SvgMatrix): SvgMatrix {
  *
  * Rotations and skews by multiples of 90° and 45° give exact values, such as
  * 0 and 1 for `rotate(90)`; other values are computed in doubles and not
- * rounded (MODULES §5).
+ * rounded (MODULES.md#transforms).
  *
  * @example
  * ```ts

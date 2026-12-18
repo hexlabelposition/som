@@ -1,28 +1,28 @@
 # Tooling
 
-How svg-model is built, tested and released, and which dependencies it may use. The design of the library is in ARCHITECTURE.
+How svg-model is built, tested and released, and which dependencies it may use. The design of the library is in [ARCHITECTURE](ARCHITECTURE.md).
 
-## 1. Tools
+## Tools
 
-| Purpose                           | Tool                                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Package manager and script runner | Bun (`bun.lock`, `bun install --frozen-lockfile` in CI)                                         |
-| Language                          | TypeScript 6 (three projects: library, tests, scripts)                                          |
-| Build                             | tsdown with publint and attw validation                                                         |
-| Unit, property and corpus tests   | Vitest 5, `node` project                                                                        |
-| Browser tests                     | Vitest browser mode with Playwright: Chromium, Firefox, WebKit                                  |
-| Property-based tests              | fast-check                                                                                      |
-| Benchmarks                        | `vitest bench` (Tinybench), sequential, one worker, vs svgson and svg-parser                    |
-| Optimization comparison           | `bun run optimize:compare`: sizes of the optimization passes vs SVGO on the corpus (OPTIMIZE)   |
-| Bundle size                       | `bun run size`: `bun build --minify` and `node:zlib` gzip, one entry per export of `dist/`      |
-| Lint                              | ESLint 10 + typescript-eslint, eslint-config-prettier, `eslint.config.ts` via jiti              |
-| Format                            | Prettier, including a separate Markdown check                                                   |
-| Icon corpus                       | Simple Icons, Bootstrap Icons, Tabler Icons                                                     |
-| Editor corpus                     | Checked-in Figma, Illustrator, Inkscape exports and SVGO regression inputs, with their licenses |
+| Purpose                           | Tool                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Package manager and script runner | Bun (`bun.lock`, `bun install --frozen-lockfile` in CI)                                                      |
+| Language                          | TypeScript 6 (three projects: library, tests, scripts)                                                       |
+| Build                             | tsdown with publint and attw validation                                                                      |
+| Unit, property and corpus tests   | Vitest 5, `node` project                                                                                     |
+| Browser tests                     | Vitest browser mode with Playwright: Chromium, Firefox, WebKit                                               |
+| Property-based tests              | fast-check                                                                                                   |
+| Benchmarks                        | `vitest bench` (Tinybench), sequential, one worker, vs svgson and svg-parser                                 |
+| Optimization comparison           | `bun run optimize:compare`: sizes of the optimization passes vs SVGO on the corpus ([OPTIMIZE](OPTIMIZE.md)) |
+| Bundle size                       | `bun run size`: `bun build --minify` and `node:zlib` gzip, one entry per export of `dist/`                   |
+| Lint                              | ESLint 10 + typescript-eslint, eslint-config-prettier, `eslint.config.ts` via jiti                           |
+| Format                            | Prettier, including a separate Markdown check                                                                |
+| Icon corpus                       | Simple Icons, Bootstrap Icons, Tabler Icons                                                                  |
+| Editor corpus                     | Checked-in Figma, Illustrator, Inkscape exports and SVGO regression inputs, with their licenses              |
 
 **CI** (GitHub Actions, actions pinned to commit SHAs):
 
-- Lint, format check, type check, spec data check (MODULES §1), build and `npm pack --dry-run` on Node.js 24.
+- Lint, format check, type check, spec data check ([Spec data](MODULES.md#spec-data)), build and `npm pack --dry-run` on Node.js 24.
 - Tests on Node.js 22, 24 and 26 (minimum, active LTS, current).
 - Tests on Bun 1.2.23 and latest.
 - Tests in Chromium, Firefox and WebKit.
@@ -32,7 +32,7 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 
 **Bundle size** (A28): the size of an export is that of a bundle with only that export, as an application that imports nothing else gets it.
 
-- **Bundler.** `bun build --minify` with the Bun version from `packageManager`, on an entry `export { name } from "dist/index.js"`. Bundles are made from the built `dist/`, the code consumers get, as for the benchmarks (ARCHITECTURE §5). Rolldown, which Vite and tsdown use, gives sizes within 4% of Bun's for every export measured; one bundler keeps numbers comparable across releases.
+- **Bundler.** `bun build --minify` with the Bun version from `packageManager`, on an entry `export { name } from "dist/index.js"`. Bundles are made from the built `dist/`, the code consumers get, as for the benchmarks ([Parsing and serialization](ARCHITECTURE.md#parsing-and-serialization)). Rolldown, which Vite and tsdown use, gives sizes within 4% of Bun's for every export measured; one bundler keeps numbers comparable across releases.
 - **Compression.** gzip at level 6, the default of `node:zlib` and of most servers. Level 9 changes no export by more than 0.03 kB.
 - **Units.** 1 kB is 1000 bytes. Sizes are written with one decimal, rounded half up, as `0.55` → `0.6`; sizes of 10 kB and more may be written as whole kB.
 - **Where.** Each module section records the sizes of its main exports, and release notes give the sizes of the new exports and whether a bundle of `parse` alone changes. Both come from `bun run size`, not from a one-off build. It builds the package and prints both sizes of every export; `bun run size --compare X.Y.Z` also measures that version from npm and prints the change in gzipped size of each export, `new` for an export it does not have, and whether a bundle of `parse` alone changes.
@@ -45,13 +45,13 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 - Every corpus file and every icon parses, round-trips and produces stable output.
 - Third-party fixtures keep their licenses in `test/fixtures/licenses/` and are never shipped in the package.
 
-## 2. Dependency policy
+## Dependency policy
 
 - **Runtime dependencies:** none.
 - **GitHub Actions:** pinned to commit SHAs, updated weekly by Dependabot with a 7-day cooldown.
 - **Tooling** (tsdown, vitest, eslint, …): caret ranges (`^`), `bun.lock` committed. Exception: TypeScript uses a tilde range (`~`), because typescript-eslint supports only specific TypeScript minor versions. Updated weekly by Dependabot as one grouped pull request with a 7-day cooldown; TypeScript minor and major updates are ignored and done by hand.
-- **Anything that affects test or benchmark results or generated data** - benchmark and optimization competitors (svgson, svg-parser, SVGO), icon sets and spec sources (MODULES §1) - is pinned to **exact versions**, so snapshots and benchmark numbers change only when the code changes. Dependabot ignores these packages; they are updated by hand.
-- **`@types/node`** follows the minimum supported Node.js version (ARCHITECTURE §7), so its major updates are ignored by Dependabot and done by hand when the minimum changes.
+- **Anything that affects test or benchmark results or generated data** - benchmark and optimization competitors (svgson, svg-parser, SVGO), icon sets and spec sources ([Spec data](MODULES.md#spec-data)) - is pinned to **exact versions**, so snapshots and benchmark numbers change only when the code changes. Dependabot ignores these packages; they are updated by hand.
+- **`@types/node`** follows the minimum supported Node.js version ([Compatibility](ARCHITECTURE.md#compatibility)), so its major updates are ignored by Dependabot and done by hand when the minimum changes.
 - **Docker images** in workflows (actionlint, Playwright) are pinned to digests and updated by hand.
 - **Runners** are pinned to an Ubuntu version, `ubuntu-24.04`, not `ubuntu-latest`, so a new image never changes CI unannounced. It is the version the Playwright image is built on (`noble`), and both are updated together by hand.
 - **Playwright** is pinned to an exact version that matches the `mcr.microsoft.com/playwright` image the browser tests run in. The package, the image digest in `ci.yml` and the one in `scripts/test-webkit.sh` are updated together by hand.

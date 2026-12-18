@@ -19,7 +19,7 @@ import {
   type SvgPathSegment,
 } from "../src";
 
-// Pixel check from OPTIMIZE: every optimization pass draws the same
+// Pixel check from OPTIMIZE.md: every optimization pass draws the same
 // picture. Corpus files and random documents are drawn as images to a
 // canvas before and after the passes, in Chromium, Firefox and WebKit, and
 // the pixels compared. In Node.js, without a canvas, the tests are skipped.

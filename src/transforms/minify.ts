@@ -114,14 +114,14 @@ function shorterLists(m: SvgMatrix): SvgTransformFunction[][] {
  * Writes a transform list as the shortest text that gives the same matrix,
  * for output where size matters more than reading it.
  *
- * Functions that do nothing, such as `translate(0)` or `rotate(360)`, are
- * left out, and optional arguments with their default value too. The list
- * may be written as one function instead, or as a translation and a scale,
- * when that gives exactly the same matrix: `translate(10)` for
- * `matrix(1 0 0 1 10 0)`, deferred in MODULES §5, or `matrix(…)` when
- * that is shorter. Numbers are written without a leading zero and with an
- * exponent where that is shorter, and without a space between functions or
- * before `-`: `translate(10-5)scale(2)`. An identity is an empty string.
+ * Functions that do nothing, such as `translate(0)` or `rotate(360)`, are left
+ * out, and optional arguments with their default value too. The list may be
+ * written as one function instead, or as a translation and a scale, when that
+ * gives exactly the same matrix: `translate(10)` for `matrix(1 0 0 1 10 0)`,
+ * deferred in MODULES.md#transforms, or `matrix(…)` when that is shorter.
+ * Numbers are written without a leading zero and with an exponent where that is
+ * shorter, and without a space between functions or before `-`:
+ * `translate(10-5)scale(2)`. An identity is an empty string.
  *
  * `stringifyTransform` writes the readable form. Every result reads back
  * with `parseTransform` as a list with exactly the same matrix.

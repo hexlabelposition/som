@@ -22,10 +22,10 @@ import {
   type SvgViewBox,
 } from "./view-box";
 
-// Element-level reads (ARCHITECTURE §6): each reads one attribute and parses
-// it with the value-level function of the same name. A missing attribute and
-// a value that does not parse both return undefined, so reading a document
-// from any source never throws.
+// Element-level reads (ARCHITECTURE.md#attributes-module): each reads one
+// attribute and parses it with the value-level function of the same name. A
+// missing attribute and a value that does not parse both return undefined, so
+// reading a document from any source never throws.
 
 const read = <T>(
   element: SvgElement,

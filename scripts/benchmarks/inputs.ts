@@ -33,8 +33,9 @@ function input(source: string, documents: string[]): Input {
 }
 
 /**
- * Inputs of different sizes, all from the pinned corpus (TOOLING §2) so
- * the numbers change only when the code changes.
+ * Inputs of different sizes, all from the pinned corpus
+ * (TOOLING.md#dependency-policy) so the numbers change only when the code
+ * changes.
  */
 export const inputs: Input[] = [
   // Many small files: the typical icon workload.

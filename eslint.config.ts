@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 /**
- * Folders under `src/` and the modules each one may import (ARCHITECTURE §3).
+ * Folders under `src/` and the modules each one may import (ARCHITECTURE.md#module-structure).
  * Imports go only through a module's `index.ts`. A module may depend only on
  * modules listed above it, which keeps the graph free of cycles.
  */
@@ -91,7 +91,7 @@ export default defineConfig(
           checkUnknownLocals: true,
           default: "disallow",
           message:
-            "{{ from.file.path }} cannot import {{ dependency.source }} (ARCHITECTURE §3)",
+            "{{ from.file.path }} cannot import {{ dependency.source }} (ARCHITECTURE.md#module-structure)",
           policies: [
             // A module imports the modules listed in `modules`, through their index.ts.
             ...Object.entries(modules)

@@ -3,7 +3,7 @@ import ts from "typescript";
 import { expect, test } from "vitest";
 
 // Every public export has a TSDoc comment and every exported function an
-// explicit return type (ARCHITECTURE §4). The public API is whatever
+// explicit return type (ARCHITECTURE.md#public-api). The public API is whatever
 // src/index.ts exports, so internal files are not checked.
 
 const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

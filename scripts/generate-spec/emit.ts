@@ -97,7 +97,7 @@ export const emitSupport = (
 
 /**
  * The comment at the top of every generated file: what made it and from which
- * sources, with their licenses (MODULES §1).
+ * sources, with their licenses (MODULES.md#spec-data).
  */
 export const header = (sources: readonly string[]): string =>
   [

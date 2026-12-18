@@ -4,7 +4,8 @@ import { parseColor } from "../src";
 import { namedColors } from "../src/colors/named";
 
 // The named colors in src/colors are written out by hand, so a bundle can drop
-// them (ARCHITECTURE §4). They must match CSS Color 4 `<named-color>`.
+// them (ARCHITECTURE.md#public-api). They must match CSS Color 4
+// `<named-color>`.
 
 interface CssType {
   name: string;

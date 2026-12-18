@@ -98,7 +98,7 @@ function roundIn(
  * The drawing is the `viewBox` of the root `<svg>`, or its `width` and
  * `height` in pixels; without either, nothing is rounded. The places of a
  * path follow the transforms of its ancestors and its own, so a path inside
- * `scale(10)` keeps one more. The pass is safe in the sense of OPTIMIZE
+ * `scale(10)` keeps one more. The pass is safe in the sense of OPTIMIZE.md
  * only where that matrix is known, so it leaves alone, rather than guess:
  *
  * - every path when the document has a `<script>`, or a `<style>` that

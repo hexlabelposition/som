@@ -55,11 +55,11 @@ function readArguments(
  * and inside the parentheses. Text that is empty or only whitespace is an
  * empty list, the identity.
  *
- * CSS syntax, such as units (`rotate(45deg)`), `translateX()` or `none`, is
- * not valid here: browsers apply it only in the CSS `transform` property and
- * ignore it in the attributes (MODULES §5). Optional arguments are kept
- * as written, so `translate(10)` has no `y`. An invalid list returns
- * `undefined` as a whole, as browsers ignore it as a whole.
+ * CSS syntax, such as units (`rotate(45deg)`), `translateX()` or `none`, is not
+ * valid here: browsers apply it only in the CSS `transform` property and ignore
+ * it in the attributes (MODULES.md#transforms). Optional arguments are kept as
+ * written, so `translate(10)` has no `y`. An invalid list returns `undefined`
+ * as a whole, as browsers ignore it as a whole.
  *
  * @example
  * ```ts

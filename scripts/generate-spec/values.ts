@@ -130,7 +130,7 @@ export interface Svg2Sources {
 }
 
 /**
- * Derives the value types of SVG 2 attributes (MODULES §1), trying in
+ * Derives the value types of SVG 2 attributes (MODULES.md#spec-data), trying in
  * order: the overrides above; for presentation attributes, the CSS value
  * syntax; for the attributes of one element, the IDL attribute that reflects
  * it; the same attribute in SVG 1.1; and the conventions for event handlers
