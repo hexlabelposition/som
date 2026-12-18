@@ -218,15 +218,7 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 
 ## Performance
 
-From the benchmark suite in [`scripts/benchmarks/`](./scripts/benchmarks/) (`bun run bench`), compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.8.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
-
-| Input                          | `parse` vs svg-parser | `parse` vs svgson | `stringify` vs svgson |
-| ------------------------------ | --------------------- | ----------------- | --------------------- |
-| Bootstrap Icons, 2,078 files   | 4.0×                  | 13.5×             | 0.8×                  |
-| Inkscape export, 4 KB          | 3.0×                  | 6.6×              | 1.5×                  |
-| Bootstrap Icons sprite, 1.1 MB | 3.7×                  | 13.4×             | 0.75×                 |
-
-svg-parser has no serializer, and svgson's tree leaves out comments, DOCTYPE and whitespace-only text, so it has less to write. Numbers depend on the machine and the runtime: run the benchmarks to compare on yours.
+`parse` runs 3–4 times as fast as svg-parser and 7–13 times as fast as svgson. Speed, bundle sizes and what the optimization passes save are in [BENCHMARKS.md](./BENCHMARKS.md).
 
 ## Runtimes
 
@@ -238,6 +230,7 @@ svg-parser has no serializer, and svgson's tree leaves out comments, DOCTYPE and
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md): the decisions behind the design and the rules the code follows
 - [MODULES.md](./MODULES.md): spec data, colors, paths, geometry and transforms
+- [BENCHMARKS.md](./BENCHMARKS.md): speed, bundle sizes and optimization results, compared with svgson, svg-parser and SVGO
 - [OPTIMIZE.md](./OPTIMIZE.md): the optimization passes, what counts as safe and how precision is chosen
 - [TOOLING.md](./TOOLING.md): tools, CI, releases, bundle sizes and the dependency policy
 
