@@ -111,12 +111,13 @@ Make documents and path data smaller without changing how they render.
 Settle the API before it is frozen.
 
 - [x] **B70** Rename the package to `svg-model` before the freeze: the code and docs, the GitHub repository, the `npm` trusted publisher, the first release under the new name; remove `@hexlabelposition/som` from npm. Released as v0.7.1, the code of v0.7.0, published by hand; the trusted publisher was configured after it
-- [ ] **B57** Namespace export like zod's `z`: `import { s } from "svg-model"` (A19, ARCHITECTURE §4); decide named exports, types and the name, and check tree-shaking first
+- [x] **B57** Namespace export like zod's `z`: `import { s } from "svg-model"` (A19, ARCHITECTURE §4); decide named exports, types and the name, and check tree-shaking first. Deferred: tsdown builds `s` as an object and esbuild keeps a re-exported namespace whole, so `s.parse` bundles the whole library; named exports stay, and README shows `import * as s`
 - [ ] **B50** Options, only when really needed (A15): trim whitespace, source positions, custom limits, pretty print
 - [ ] **B67** Review the API and the open questions below before the freeze
 - [ ] **B68** Release v1.0.0
 
 ## Open questions
 
+- A namespace export `s` may be added in 1.x, when esbuild drops unused members of a re-exported namespace (A19, ARCHITECTURE §4).
 - A lenient `parse` mode may be added later, although strict parsing is currently a guarantee (A10).
 - JSX/React integration may be added later, as `svg-model/react` or a separate package; modules are not split into subpath exports otherwise (A7).

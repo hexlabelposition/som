@@ -60,6 +60,14 @@ stringify(doc);
 // <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>
 ```
 
+To reach the whole API through one name, import it as a namespace. Bundlers still drop what is not used:
+
+```ts
+import * as s from "svg-model";
+
+const doc = s.parse("<svg/>");
+```
+
 Operations mutate the document. When you need to keep the original, copy it explicitly:
 
 ```ts

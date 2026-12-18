@@ -4,37 +4,37 @@ This document records the decisions behind svg-model and the rules that keep the
 
 ## 1. Decision log
 
-| #   | Decision                                                                                                                                                 | Status   |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| A1  | Single package `svg-model` (called som and published as `@hexlabelposition/som` until v0.7), MIT, TypeScript, ESM-only                                   | Accepted |
-| A2  | Zero runtime dependencies                                                                                                                                | Accepted |
-| A3  | The parser, serializer and AST are part of svg-model itself, not a dependency on another SVG library                                                     | Accepted |
-| A4  | The AST is made of plain objects, mutated in place and copied explicitly with `clone()`                                                                  | Accepted |
-| A5  | Pure JavaScript, no DOM: Node.js ≥ 22, Bun, browsers                                                                                                     | Accepted |
-| A6  | Round trips are lossless at the tree level; lexical details are normalized (§5)                                                                          | Accepted |
-| A7  | Single entry point `svg-model`; modules are not split into subpath exports such as `/spec` or `/paths` (§4)                                              | Accepted |
-| A8  | Source organized as folders inside one package, not as workspace packages                                                                                | Accepted |
-| A9  | v0.1 scope: `parse`, `stringify` + `attributes`                                                                                                          | Accepted |
-| A10 | Parsing is strict: only well-formed XML is accepted                                                                                                      | Accepted |
-| A11 | Parsing never loads external entities and enforces fixed resource limits                                                                                 | Accepted |
-| A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                         | Accepted |
-| A13 | Dependency pinning policy (§8)                                                                                                                           | Accepted |
-| A14 | Parsing and serialization are separate modules, `parse` and `stringify`, that do not depend on each other                                                | Accepted |
-| A15 | No options for now: functions take only their data (`parse(input)`, `stringify(document)`); options come later as an optional last argument              | Accepted |
-| A16 | v0.1 `attributes` helpers cover the `style` and `class` attributes; effective values and bulk operations are deferred (§6)                               | Accepted |
-| A17 | Mutating helpers return `void`; they return a value only when it tells the caller something new, like `toggleClass` (§2)                                 | Accepted |
-| A18 | Spec data comes from pinned W3C sources; browser support from MDN BCD is a separate layer that never changes what is valid (§11)                         | Accepted |
-| A19 | The API is exported as one namespace object, `import { s } from "svg-model"`, as zod does with `z`, instead of separate named functions (§4, B57)        | Proposed |
-| A20 | Spec types take the SVG version as an optional last parameter; without it, a name is valid if any version defines it (§11)                               | Accepted |
-| A21 | Typed reads parse by syntax, without the spec data; a missing or invalid value is `undefined`, and units are kept as written (§6)                        | Accepted |
-| A22 | Colors are read and replaced where they are written, in attributes, `style` and `<style>`; selectors, inheritance and `url(#…)` are not resolved (§12)   | Accepted |
-| A23 | Path numbers are kept as exact doubles and written in their shortest form; rounding is never implicit, and absolute coordinates are summed exactly (§13) | Accepted |
-| A24 | Path bounds are exact, as `getBBox()` measures them: curves and arcs up to their extremes, only what is drawn; transforms and stroke are left out (§14)  | Accepted |
-| A25 | Path length is the length of the true curves, to a relative error below 10⁻¹⁰; browsers measure arcs about 0.014% longer (§14)                           | Accepted |
-| A26 | Transforms are 2D matrices `{ a, b, c, d, e, f }`, read in the SVG 1.1 syntax that browsers apply in the attributes, with plain numbers (§15)            | Accepted |
-| A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized (§15)                                 | Accepted |
-| A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes (§7)                       | Accepted |
-| A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit (§16)                       | Accepted |
+| #   | Decision                                                                                                                                                    | Status   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| A1  | Single package `svg-model` (called som and published as `@hexlabelposition/som` until v0.7), MIT, TypeScript, ESM-only                                      | Accepted |
+| A2  | Zero runtime dependencies                                                                                                                                   | Accepted |
+| A3  | The parser, serializer and AST are part of svg-model itself, not a dependency on another SVG library                                                        | Accepted |
+| A4  | The AST is made of plain objects, mutated in place and copied explicitly with `clone()`                                                                     | Accepted |
+| A5  | Pure JavaScript, no DOM: Node.js ≥ 22, Bun, browsers                                                                                                        | Accepted |
+| A6  | Round trips are lossless at the tree level; lexical details are normalized (§5)                                                                             | Accepted |
+| A7  | Single entry point `svg-model`; modules are not split into subpath exports such as `/spec` or `/paths` (§4)                                                 | Accepted |
+| A8  | Source organized as folders inside one package, not as workspace packages                                                                                   | Accepted |
+| A9  | v0.1 scope: `parse`, `stringify` + `attributes`                                                                                                             | Accepted |
+| A10 | Parsing is strict: only well-formed XML is accepted                                                                                                         | Accepted |
+| A11 | Parsing never loads external entities and enforces fixed resource limits                                                                                    | Accepted |
+| A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                            | Accepted |
+| A13 | Dependency pinning policy (§8)                                                                                                                              | Accepted |
+| A14 | Parsing and serialization are separate modules, `parse` and `stringify`, that do not depend on each other                                                   | Accepted |
+| A15 | No options for now: functions take only their data (`parse(input)`, `stringify(document)`); options come later as an optional last argument                 | Accepted |
+| A16 | v0.1 `attributes` helpers cover the `style` and `class` attributes; effective values and bulk operations are deferred (§6)                                  | Accepted |
+| A17 | Mutating helpers return `void`; they return a value only when it tells the caller something new, like `toggleClass` (§2)                                    | Accepted |
+| A18 | Spec data comes from pinned W3C sources; browser support from MDN BCD is a separate layer that never changes what is valid (§11)                            | Accepted |
+| A19 | A namespace export `import { s } from "svg-model"`, as zod does with `z`, is deferred: esbuild keeps the whole library for it; named exports stay (§4, B57) | Deferred |
+| A20 | Spec types take the SVG version as an optional last parameter; without it, a name is valid if any version defines it (§11)                                  | Accepted |
+| A21 | Typed reads parse by syntax, without the spec data; a missing or invalid value is `undefined`, and units are kept as written (§6)                           | Accepted |
+| A22 | Colors are read and replaced where they are written, in attributes, `style` and `<style>`; selectors, inheritance and `url(#…)` are not resolved (§12)      | Accepted |
+| A23 | Path numbers are kept as exact doubles and written in their shortest form; rounding is never implicit, and absolute coordinates are summed exactly (§13)    | Accepted |
+| A24 | Path bounds are exact, as `getBBox()` measures them: curves and arcs up to their extremes, only what is drawn; transforms and stroke are left out (§14)     | Accepted |
+| A25 | Path length is the length of the true curves, to a relative error below 10⁻¹⁰; browsers measure arcs about 0.014% longer (§14)                              | Accepted |
+| A26 | Transforms are 2D matrices `{ a, b, c, d, e, f }`, read in the SVG 1.1 syntax that browsers apply in the attributes, with plain numbers (§15)               | Accepted |
+| A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized (§15)                                    | Accepted |
+| A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes (§7)                          | Accepted |
+| A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit (§16)                          | Accepted |
 
 ## 2. Data model
 
@@ -236,23 +236,23 @@ Modules are not published as subpath exports such as `svg-model/spec` or `svg-mo
 
 The one possible exception is a React integration, which is not planned yet. It would need `react` as a peer dependency, which the main entry point cannot have (A2), so it would be a separate entry point, `svg-model/react`, or a separate package (§3, rule 5). That choice is made if the integration is added.
 
-### Namespace export (proposed)
+### Namespace export (deferred)
 
-The API is planned to be exported as one namespace object, the way zod exports `z` (A19, B57):
+A namespace export like zod's `z` was planned (A19, B57):
 
 ```ts
 import { s } from "svg-model";
 
 const document = s.parse(input);
-s.addClass(s.getRoot(document), "icon");
 ```
 
-One import gives the whole API and editor completion on `s.`, and nothing has to be imported name by name. It is not done yet; B57 decides these points first:
+It is deferred because it breaks tree-shaking. B57 measured gzipped bundles of one call, `parse` (5.0 kB alone) and `minifyPath` (2.3 kB alone), with Bun 1.4, esbuild 0.28, Rolldown 1.3 (used by Vite), Rollup 5 and webpack 5:
 
-- **Tree-shaking.** `s` is an ES module namespace (`export * as s`), not a plain object, so bundlers can still drop members that are not used. B57 checks this with Rollup, esbuild and webpack before the change.
-- **Named exports.** Whether the functions stay available as named exports next to `s`, or only through it. Removing them is a breaking change.
-- **Types.** Whether node types are reached as `s.SvgElement` or stay separate type exports.
-- **Name.** `s` or another short name.
+- **tsdown builds `s` as an object.** It turns `export * as s` into an object that holds all exports, with one file or with `--unbundle`, and no bundler drops unused properties of an object: `s.parse` gives 30 kB, the whole library, in Bun, esbuild, Rolldown and Rollup.
+- **esbuild keeps a re-exported namespace whole.** With `export * as s` written by hand, as zod ships it, Bun, Rolldown, Rollup and webpack drop what is not used, but esbuild still bundles all 30 kB. The build cannot fix this: the application picks the bundler.
+- **`import * as s from "svg-model"` already works.** A namespace that the application imports itself is tree-shaken by all five bundlers, with the same sizes as named imports, and gives the same `s.` completion. README shows it.
+
+So named exports stay the only API. Adding `s` later is a new export, not a breaking change, so it can come in any 1.x release. It is reconsidered when esbuild drops unused members of a re-exported namespace; the JavaScript build would then emit `export * as s` as written, with `tsc` or a hand-written file, not through tsdown.
 
 - Every exported function has an explicit return type and TSDoc comment.
 - Every build is validated with publint and arethetypeswrong (`esm-only` profile, `error` level).
