@@ -4,38 +4,38 @@ This document records the decisions behind svg-model and the rules that keep the
 
 ## 1. Decision log
 
-| #   | Decision                                                                                                                                                    | Status   |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| A1  | Single package `svg-model` (called som and published as `@hexlabelposition/som` until v0.7), MIT, TypeScript, ESM-only                                      | Accepted |
-| A2  | Zero runtime dependencies                                                                                                                                   | Accepted |
-| A3  | The parser, serializer and AST are part of svg-model itself, not a dependency on another SVG library                                                        | Accepted |
-| A4  | The AST is made of plain objects, mutated in place and copied explicitly with `clone()`                                                                     | Accepted |
-| A5  | Pure JavaScript, no DOM: Node.js ≥ 22, Bun, browsers                                                                                                        | Accepted |
-| A6  | Round trips are lossless at the tree level; lexical details are normalized (§5)                                                                             | Accepted |
-| A7  | Single entry point `svg-model`; modules are not split into subpath exports such as `/spec` or `/paths` (§4)                                                 | Accepted |
-| A8  | Source organized as folders inside one package, not as workspace packages                                                                                   | Accepted |
-| A9  | v0.1 scope: `parse`, `stringify` + `attributes`                                                                                                             | Accepted |
-| A10 | `parse` is strict: only well-formed XML is accepted; `parseLenient` repairs other input into a tree `parse` reads back (§5)                                 | Accepted |
-| A11 | Parsing never loads external entities and enforces fixed resource limits                                                                                    | Accepted |
-| A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                            | Accepted |
-| A13 | Dependency pinning policy (§8)                                                                                                                              | Accepted |
-| A14 | Parsing and serialization are separate modules, `parse` and `stringify`, that do not depend on each other                                                   | Accepted |
-| A15 | No options for now: functions take only their data (`parse(input)`, `stringify(document)`); options come later as an optional last argument                 | Accepted |
-| A16 | v0.1 `attributes` helpers cover the `style` and `class` attributes; effective values and bulk operations are deferred (§6)                                  | Accepted |
-| A17 | Mutating helpers return `void`; they return a value only when it tells the caller something new, like `toggleClass` (§2)                                    | Accepted |
-| A18 | Spec data comes from pinned W3C sources; browser support from MDN BCD is a separate layer that never changes what is valid (§11)                            | Accepted |
-| A19 | A namespace export `import { s } from "svg-model"`, as zod does with `z`, is deferred: esbuild keeps the whole library for it; named exports stay (§4, B57) | Deferred |
-| A20 | Spec types take the SVG version as an optional last parameter; without it, a name is valid if any version defines it (§11)                                  | Accepted |
-| A21 | Typed reads parse by syntax, without the spec data; a missing or invalid value is `undefined`, and units are kept as written (§6)                           | Accepted |
-| A22 | Colors are read and replaced where they are written, in attributes, `style` and `<style>`; selectors, inheritance and `url(#…)` are not resolved (§12)      | Accepted |
-| A23 | Path numbers are kept as exact doubles and written in their shortest form; rounding is never implicit, and absolute coordinates are summed exactly (§13)    | Accepted |
-| A24 | Path bounds are exact, as `getBBox()` measures them: curves and arcs up to their extremes, only what is drawn; transforms and stroke are left out (§14)     | Accepted |
-| A25 | Path length is the length of the true curves, to a relative error below 10⁻¹⁰; browsers measure arcs about 0.014% longer (§14)                              | Accepted |
-| A26 | Transforms are 2D matrices `{ a, b, c, d, e, f }`, read in the SVG 1.1 syntax that browsers apply in the attributes, with plain numbers (§15)               | Accepted |
-| A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized (§15)                                    | Accepted |
-| A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes (§7)                          | Accepted |
-| A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit (§16)                          | Accepted |
-| A30 | Lenient parsing is a separate function, `parseLenient`, not an option of `parse`, so a bundle of `parse` alone does not grow (§5, B71)                      | Accepted |
+| #   | Decision                                                                                                                                                 | Status   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| A1  | Single package `svg-model` (called som and published as `@hexlabelposition/som` until v0.7), MIT, TypeScript, ESM-only                                   | Accepted |
+| A2  | Zero runtime dependencies                                                                                                                                | Accepted |
+| A3  | The parser, serializer and AST are part of svg-model itself, not a dependency on another SVG library                                                     | Accepted |
+| A4  | The AST is made of plain objects, mutated in place and copied explicitly with `clone()`                                                                  | Accepted |
+| A5  | Pure JavaScript, no DOM: Node.js ≥ 22, Bun, browsers                                                                                                     | Accepted |
+| A6  | Round trips are lossless at the tree level; lexical details are normalized (§5)                                                                          | Accepted |
+| A7  | Single entry point `svg-model`; modules are not split into subpath exports such as `/spec` or `/paths` (§4)                                              | Accepted |
+| A8  | Source organized as folders inside one package, not as workspace packages                                                                                | Accepted |
+| A9  | v0.1 scope: `parse`, `stringify` + `attributes`                                                                                                          | Accepted |
+| A10 | `parse` is strict: only well-formed XML is accepted; `parseLenient` repairs other input into a tree `parse` reads back (§5)                              | Accepted |
+| A11 | Parsing never loads external entities and enforces fixed resource limits                                                                                 | Accepted |
+| A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                         | Accepted |
+| A13 | Dependency pinning policy (§8)                                                                                                                           | Accepted |
+| A14 | Parsing and serialization are separate modules, `parse` and `stringify`, that do not depend on each other                                                | Accepted |
+| A15 | No options for now: functions take only their data (`parse(input)`, `stringify(document)`); options come later as an optional last argument              | Accepted |
+| A16 | v0.1 `attributes` helpers cover the `style` and `class` attributes; effective values and bulk operations are deferred (§6)                               | Accepted |
+| A17 | Mutating helpers return `void`; they return a value only when it tells the caller something new, like `toggleClass` (§2)                                 | Accepted |
+| A18 | Spec data comes from pinned W3C sources; browser support from MDN BCD is a separate layer that never changes what is valid (§11)                         | Accepted |
+| A19 | A namespace export `import { s } from "svg-model"`, as zod does with `z`, is deferred: esbuild keeps the whole library for it; named exports stay (§4)   | Deferred |
+| A20 | Spec types take the SVG version as an optional last parameter; without it, a name is valid if any version defines it (§11)                               | Accepted |
+| A21 | Typed reads parse by syntax, without the spec data; a missing or invalid value is `undefined`, and units are kept as written (§6)                        | Accepted |
+| A22 | Colors are read and replaced where they are written, in attributes, `style` and `<style>`; selectors, inheritance and `url(#…)` are not resolved (§12)   | Accepted |
+| A23 | Path numbers are kept as exact doubles and written in their shortest form; rounding is never implicit, and absolute coordinates are summed exactly (§13) | Accepted |
+| A24 | Path bounds are exact, as `getBBox()` measures them: curves and arcs up to their extremes, only what is drawn; transforms and stroke are left out (§14)  | Accepted |
+| A25 | Path length is the length of the true curves, to a relative error below 10⁻¹⁰; browsers measure arcs about 0.014% longer (§14)                           | Accepted |
+| A26 | Transforms are 2D matrices `{ a, b, c, d, e, f }`, read in the SVG 1.1 syntax that browsers apply in the attributes, with plain numbers (§15)            | Accepted |
+| A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized (§15)                                 | Accepted |
+| A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes (§7)                       | Accepted |
+| A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit (§16)                       | Accepted |
+| A30 | Lenient parsing is a separate function, `parseLenient`, not an option of `parse`, so a bundle of `parse` alone does not grow (§5)                        | Accepted |
 
 ## 2. Data model
 
@@ -193,8 +193,7 @@ svg-model/
 │   └── generate-spec/      # builds src/spec/generated from spec sources
 ├── .github/                # CI, docs, release workflows; Dependabot
 ├── README.md
-├── ARCHITECTURE.md
-└── BACKLOG.md
+└── ARCHITECTURE.md
 ```
 
 ### Boundary rules
@@ -214,7 +213,7 @@ svg-model/
 
    `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads (§6), and so does `transforms` (§15). `geometry` measures path segments and draws them through matrices (§15), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization (§13), which a translation uses too. `optimize` holds the document passes over path data and transforms (§16), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, and `attributes` for the `viewBox` and `style` of elements.
 
-   `spec` uses `attributes` for the `style` attribute (B56); `attributes` never uses `spec`, so its helpers pull no spec data into a bundle (A21). `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it (§12).
+   `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle (A21). `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it (§12).
 
    `parse` and `stringify` never import each other (A14). They share only `ast` and `shared`, such as the XML character rules, so either one can be used, tested and tree-shaken on its own. Code that needs both, like the round-trip tests, lives outside them in `test/`.
 
@@ -227,7 +226,7 @@ svg-model/
 - `svg-model` is the only entry point and exports the whole public API (A7).
 - `package.json` `exports` lists exactly `.` and `./package.json`; tsdown builds one entry (`platform: "neutral"`, `target: "es2022"`, ESM, `.d.ts`).
 - Core exports: `parse`, `parseLenient`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
-- No options for now (A15, B50). Each function takes only its data. When options are needed, they are added as an optional last argument, which is not a breaking change (§5).
+- No options for now (A15). Each function takes only its data. When options are needed, they are added as an optional last argument, which is not a breaking change (§5).
 
 ### Single entry point
 
@@ -236,11 +235,11 @@ Modules are not published as subpath exports such as `svg-model/spec` or `svg-mo
 1. Export names are unique across the library, because the root entry point re-exports every module: `parsePath` and `parseColor`, not two functions named `parse`.
 2. Modules have no side effects at import time and no shared state, so unused code is tree-shaken. Top-level values are built from literals only: `new Map([…])` and `new Set([…])` of literals are fine, but no other calls, such as `[…].map(…)`. Bundlers know the first kind has no side effects and drop it when unused; they cannot tell that of an arbitrary call, so they keep it, and everything it uses, in every bundle, even one that imports only `parse` (checked with Bun 1.4 and rolldown).
 
-The one possible exception is a React integration, which is not planned yet. It would need `react` as a peer dependency, which the main entry point cannot have (A2), so it would be a separate entry point, `svg-model/react`, or a separate package (§3, rule 5). That choice is made if the integration is added.
+The one possible exception is a React integration, an open question for 1.x: adding an entry point or a package is not a breaking change. It would need `react` as a peer dependency, which the main entry point cannot have (A2), so it would be a separate entry point, `svg-model/react`, or a separate package (§3, rule 5). That choice is made if the integration is added.
 
 ### Namespace export (deferred)
 
-A namespace export like zod's `z` was planned (A19, B57):
+A namespace export like zod's `z` was planned (A19):
 
 ```ts
 import { s } from "svg-model";
@@ -248,7 +247,7 @@ import { s } from "svg-model";
 const document = s.parse(input);
 ```
 
-It is deferred because it breaks tree-shaking. B57 measured gzipped bundles of one call, `parse` (5.0 kB alone) and `minifyPath` (2.3 kB alone), with Bun 1.4, esbuild 0.28, Rolldown 1.3 (used by Vite), Rollup 5 and webpack 5:
+It is deferred because it breaks tree-shaking. A measurement before v1.0 compared gzipped bundles of one call, `parse` (5.0 kB alone) and `minifyPath` (2.3 kB alone), with Bun 1.4, esbuild 0.28, Rolldown 1.3 (used by Vite), Rollup 5 and webpack 5:
 
 - **tsdown builds `s` as an object.** It turns `export * as s` into an object that holds all exports, with one file or with `--unbundle`, and no bundler drops unused properties of an object: `s.parse` gives 30 kB, the whole library, in Bun, esbuild, Rolldown and Rollup.
 - **esbuild keeps a re-exported namespace whole.** With `export * as s` written by hand, as zod ships it, Bun, Rolldown, Rollup and webpack drop what is not used, but esbuild still bundles all 30 kB. The build cannot fix this: the application picks the bundler.
@@ -273,7 +272,7 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 
 ### Lenient parsing (`parseLenient`)
 
-`parseLenient(input)` reads markup that `parse` rejects, such as SVG written by hand or by tools that do not produce well-formed XML (A30, B71).
+`parseLenient(input)` reads markup that `parse` rejects, such as SVG written by hand or by tools that do not produce well-formed XML (A30).
 
 - **Guarantee.** The result is always a tree that `stringify` writes and `parse` reads back unchanged, and `parseLenient` reads that output back unchanged too. Well-formed input gives the same tree as `parse`; the corpus test checks this for every file and icon.
 - **A separate function** (A30). Repairing needs code that `parse` does not: as an option of `parse`, it would be in every bundle that parses. `parseLenient` reuses the readers of `parse` for references, the doctype and the XML declaration, and a bundle of `parse` alone is unchanged. `parseLenient` alone is about 16.0 kB minified, 5.8 kB gzipped (§7).
@@ -304,7 +303,7 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 
 ### Deferred options
 
-v1.0 has no options (A15, B50). Adding one later is not a breaking change, and none is needed yet. The candidates, and what would bring each back:
+v1.0 has no options (A15). Adding one later is not a breaking change, and none is needed yet. The candidates, and what would bring each back:
 
 - **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is not a parse setting but an optimization pass of its own (A29), with the whitespace rules of §16. Returns with that pass.
 - **Source positions on nodes** (`parse`). They add fields to every node that hand-built nodes lack, and slow parsing; parse errors already give `line`, `column` and `offset`. Returns when a linter or editor integration needs them.
@@ -343,9 +342,9 @@ Because attributes are already a plain object, `attributes` must add behavior th
 
 ### Typed reads
 
-Typed reads parse attribute values that are numbers, lengths and similar simple kinds (B36, A21). Each kind has a value-level parser and an element-level reader that parses one attribute with it (§3, rule 3):
+Typed reads parse attribute values that are numbers, lengths and similar simple kinds (A21). Each kind has a value-level parser and an element-level reader that parses one attribute with it (§3, rule 3):
 
-| Kind (B34)               | Value level                 | Element level                     | Result                   |
+| Kind                     | Value level                 | Element level                     | Result                   |
 | ------------------------ | --------------------------- | --------------------------------- | ------------------------ |
 | `number`                 | `parseNumber`               | `getNumber(el, name)`             | `number`                 |
 | `integer`                | `parseInteger`              | `getInteger(el, name)`            | `number`                 |
@@ -359,7 +358,7 @@ Typed reads parse attribute values that are numbers, lengths and similar simple 
 | `preserve-aspect-ratio`  | `parsePreserveAspectRatio`  | `getPreserveAspectRatio(el)`      | `SvgPreserveAspectRatio` |
 | enumerations             | `parseKeyword(text, words)` | `getKeyword(el, name, words)`     | one of `words`           |
 
-Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B48).
+Colors, paint, path data and transforms have their own milestones (v0.3, v0.4).
 
 - **`undefined` for missing and invalid values.** A missing attribute and a value that does not parse both return `undefined`, like `getStyleProperty`, so reading a document from any source never throws, as browsers ignore an invalid attribute. Plain access (`el.attributes[name]`) tells the two apart.
 - **By syntax, not by spec (A21).** The readers parse any attribute, including unknown ones and editor attributes such as `inkscape:*`, and do not check that the spec gives the attribute that kind: `getLength(el, "fill")` parses `fill` as a length. So `attributes` does not depend on `spec` and pulls no spec data into a bundle; the spec types (§11) tell which reader fits an attribute.
@@ -370,7 +369,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 
 ### Presentation values
 
-`getPresentationValue(el, name, version?)` returns the value a property has on the element itself (B56): `{ value, source, important }`, where `source` is `"style"` or `"attribute"`, or `undefined` if neither sets it. It lives in `spec`, because telling a presentation attribute from any other is spec data.
+`getPresentationValue(el, name, version?)` returns the value a property has on the element itself: `{ value, source, important }`, where `source` is `"style"` or `"attribute"`, or `undefined` if neither sets it. It lives in `spec`, because telling a presentation attribute from any other is spec data.
 
 - **The cascade on the element.** A declaration in `style` wins over the presentation attribute, and among declarations the last one wins unless an earlier one is `!important`, as in `getStyleProperty`. `!important` is split off the value into `important`.
 - **Only real presentation attributes count.** The attribute is used only if it is a presentation attribute on this element in the version, or in any version when it is left out (A20): in the presentation group, or one of the element's own, such as `cx` on `circle` in SVG 2. An attribute on an unknown or prefixed element does not count; a declaration in `style` always does, for any property.
@@ -378,7 +377,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 
 ### Deferred
 
-- **Bulk operations across a tree** (rename, remove or set an attribute on every matching element) are not added: with `findAll` (B17) they are a one-line loop over plain objects, so a helper would only wrap plain access.
+- **Bulk operations across a tree** (rename, remove or set an attribute on every matching element) are not added: with `findAll` they are a one-line loop over plain objects, so a helper would only wrap plain access.
 
 ## 7. Tooling
 
@@ -452,7 +451,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 
 ## 11. Spec data
 
-`src/spec/generated/` is built by `scripts/generate-spec` from pinned sources and committed (B32). The sources are chosen in A18.
+`src/spec/generated/` is built by `scripts/generate-spec` from pinned sources and committed. The sources are chosen in A18.
 
 ### Versions
 
@@ -466,7 +465,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 | Elements and their attributes           | Flat DTD `svg11-flat-20110816.dtd`                                                 | svgwg `master/definitions.xml`, `definitions-filters.xml`, `definitions-masking.xml`, `specs/animations/master/definitions.xml`             |
 | Attribute groups (core, conditional, …) | DTD parameter entities such as `%SVG.Core.attrib;`                                 | `<attributecategory>` entries                                                                                                               |
 | Presentation attributes                 | `%SVG.Presentation.attrib;`                                                        | `presentationattributes` of the `presentation` category, plus `geometryproperties` per element                                              |
-| Value types (B34)                       | DTD datatype entities such as `%Length.datatype;` and enumerations in `<!ATTLIST>` | `@webref/css` value syntax for presentation attributes, `@webref/idl` reflected types for other attributes, then SVG 1.1 (§11, Value types) |
+| Value types                             | DTD datatype entities such as `%Length.datatype;` and enumerations in `<!ATTLIST>` | `@webref/css` value syntax for presentation attributes, `@webref/idl` reflected types for other attributes, then SVG 1.1 (§11, Value types) |
 | Cross-check of element names            | -                                                                                  | `@webref/elements` (`SVG2`, `filter-effects-1`, `css-masking-1`, `svg-animations`)                                                          |
 | Browser support (separate layer)        | -                                                                                  | `@mdn/browser-compat-data`: `svg.elements` and `svg.global_attributes`                                                                      |
 
@@ -488,14 +487,14 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4, B
 | `svg2.ts`    | `svg2Elements`, `svg2Groups`, `svg2PresentationAttributes`                     |
 | `support.ts` | `svgElementSupport`, `svgGlobalAttributeSupport` (BCD, separate from validity) |
 
-- **Shape.** Each element has `groups` (attribute groups it takes as a whole), `attributes` (its other attributes, each with its value type) and `presentation` (those of its attributes that are presentation attributes on this element only, such as `cx` on `circle` in SVG 2). Each group maps its attributes to their value types; an attribute's type may differ between groups (`xlink:show` is fixed to `embed` or `other` in SVG 1.1). Groups keep the names their source uses: `Core` and `GraphicalEvents` in the DTD, `core` and `global event` in svgwg. Names are sorted by UTF-16 code units, and every export is `as const`, so B33 can derive types from it. The generated modules themselves are not exported: `spec/index.ts` exports the types and functions built on them (below), so the shape of the data can change without a breaking change.
+- **Shape.** Each element has `groups` (attribute groups it takes as a whole), `attributes` (its other attributes, each with its value type) and `presentation` (those of its attributes that are presentation attributes on this element only, such as `cx` on `circle` in SVG 2). Each group maps its attributes to their value types; an attribute's type may differ between groups (`xlink:show` is fixed to `embed` or `other` in SVG 1.1). Groups keep the names their source uses: `Core` and `GraphicalEvents` in the DTD, `core` and `global event` in svgwg. Names are sorted by UTF-16 code units, and every export is `as const`, so the element and attribute types are derived from it. The generated modules themselves are not exported: `spec/index.ts` exports the types and functions built on them (below), so the shape of the data can change without a breaking change.
 - **SVG 1.1.** The DTD is read like an external subset: parameter entities are expanded, the first declaration wins, conditional sections are included or ignored, external entities are never loaded. Groups are the collection entities an `<!ATTLIST>` names directly, such as `%SVG.Core.attrib;`.
 - **SVG 2.** Elements are resolved as the svgwg build tools do: an element takes its attribute categories, the shared attributes it names, the shared attributes that list it, its own `<attribute>` entries and its geometry properties; module files fall back to the main file. Unlike the build tools, which index one spec at a time, shared attributes apply across files (SVG Animations adds `timelinebegin` to `svg`), and the presentation attributes come only from the main file, because the copy in `definitions-filters.xml` is the SVG 1.1 list. The files refer to a few names they never define, left over from SVG 1.1 (`document element event`, `style`, `externalResourcesRequired`); these are skipped and listed in the generator, and any new unknown name fails it.
 - **Support.** BCD entries are limited to elements and attributes that exist in the generated SVG 1.1 or SVG 2 data, so support never adds a name. For each engine (Blink, Gecko, WebKit, read from Chrome, Firefox and Safari) the version is the first one with full, unprefixed support that has not been removed since, or `false`.
 
 ### Value types
 
-Every attribute has a value type (B34): a kind from a fixed list, or the keywords of an enumeration such as `["userSpaceOnUse", "objectBoundingBox"]`. The kinds are svg-model's own vocabulary, defined in `scripts/generate-spec/model.ts`, so B36 can map each to a typed read:
+Every attribute has a value type: a kind from a fixed list, or the keywords of an enumeration such as `["userSpaceOnUse", "objectBoundingBox"]`. The kinds are svg-model's own vocabulary, defined in `scripts/generate-spec/model.ts`, so each maps to a typed read:
 
 `string`, `number`, `integer`, `number-optional-number`, `number-or-percentage`, `number-list`, `length`, `length-list`, `angle`, `color`, `paint`, `url`, `path-data`, `points`, `transform-list`, `view-box`, `preserve-aspect-ratio`, `script`, `style`, `css`.
 
@@ -507,7 +506,7 @@ Every attribute has a value type (B34): a kind from a fixed list, or the keyword
 
 ### Types
 
-`spec` exports types derived from the generated data with `typeof`, so they add nothing to a bundle (B33):
+`spec` exports types derived from the generated data with `typeof`, so they add nothing to a bundle:
 
 | Type                     | Meaning                                                       |
 | ------------------------ | ------------------------------------------------------------- |
@@ -523,15 +522,15 @@ type C = SvgAttributeName<"altGlyph", "2">; // error: altGlyph is not in SVG 2
 
 - **Version last and optional (A20).** Without a version, a name is valid if SVG 1.1 or SVG 2 defines it, which fits real files: editors still write SVG 1.1 attributes such as `enable-background`. Passing `"1.1"` or `"2"` narrows the type to one version. The types distribute over unions, so `SvgAttributeName<"rect" | "circle">` allows the attributes of either element.
 - **Only what the specs list.** Names are case-sensitive and written as the specs write them: elements without a prefix (`linearGradient`, not `svg:linearGradient`), attributes with the prefixes the specs use (`xml:space`, `xlink:href`). `data-*` attributes and attributes in editor namespaces such as `inkscape:label` are not included. The AST is not narrowed by these types: attribute values and names in `SvgElement.attributes` stay `Record<string, string>` (A4), because a parsed document may contain anything.
-- **Presentation attributes** are included through the presentation group; telling them apart is B56.
+- **Presentation attributes** are included through the presentation group; telling them apart from the same property in `style` is `getPresentationValue` (§6).
 
 ### Runtime checks
 
-`isSvgElementName(name, version?)` and `isSvgAttributeName(element, attribute, version?)` answer the same questions as the types at run time (B35), with the same rules: the version is optional and means any version (A20), names are compared as the specs write them, and `data-*` or foreign-namespace attributes are not valid. They work on strings, not nodes (§3, rule 3): pass `element.name`, or the local name of a prefixed element.
+`isSvgElementName(name, version?)` and `isSvgAttributeName(element, attribute, version?)` answer the same questions as the types at run time, with the same rules: the version is optional and means any version (A20), names are compared as the specs write them, and `data-*` or foreign-namespace attributes are not valid. They work on strings, not nodes (§3, rule 3): pass `element.name`, or the local name of a prefixed element.
 
 - **Type guards.** `isSvgElementName` narrows its argument to `SvgElementName<V>`. `isSvgAttributeName` narrows `attribute` to `SvgAttributeName<E, V>` only when the element name is a literal known at compile time; an overload for an element name known only at run time returns a plain `boolean`, since a guard there would narrow to `never` or leave nothing for the `false` branch.
 - **Lookups** use `Object.hasOwn` on the generated objects, so names such as `constructor` or `__proto__` never match `Object.prototype`. Nothing is computed or cached at import time (§4).
-- **Bundle size** (§7): the data is only in a bundle that imports one of these functions: a bundle of `parse` alone does not change. `isSvgAttributeName` alone is about 38 kB minified, 6.1 kB gzipped, because the generated objects also carry the value types (B34) that B36 needs. Splitting names from value types is possible later without an API change.
+- **Bundle size** (§7): the data is only in a bundle that imports one of these functions: a bundle of `parse` alone does not change. `isSvgAttributeName` alone is about 38 kB minified, 6.1 kB gzipped, because the generated objects also carry the value types that the typed reads need. Splitting names from value types is possible later without an API change.
 
 ## 12. Colors
 
@@ -539,7 +538,7 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 
 ### Color values
 
-`parseColor(text)` reads one color and `stringifyColor(color)` writes it (B39). Both work on strings (§3, rule 3).
+`parseColor(text)` reads one color and `stringifyColor(color)` writes it. Both work on strings (§3, rule 3).
 
 | Notation       | Examples                                                         | `SvgColor`                                           |
 | -------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
@@ -552,13 +551,13 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 - **The notation is kept.** A color is parsed into the notation it is written in, so `stringifyColor` writes `#f00` back as hex and `red` as `red`. Converting between notations and comparing colors, so that `#f00` matches `red`, is a separate step, `normalizeColor`.
 - **Values are converted only to one scale per field, not clamped.** `rgb()` channels are on the 0-255 scale (`50%` is `127.5`), hues in degrees (`0.5turn` is `180`), saturation and lightness in percent, alpha from 0 to 1 (`50%` is `0.5`, the hex `80` is `128 / 255`). Values outside the range, such as `rgb(300, 0, 0)`, are kept: CSS clamps them only when it renders the color.
 - **Grammar.** The sRGB notations of CSS Color 4: the comma-separated syntax, where `rgb()` takes three numbers or three percentages, not a mix, and `hsl()` takes percentages; and the space-separated syntax with an optional `/` alpha, where numbers and percentages mix. `rgba()` and `hsla()` are the same functions. Numbers follow CSS `<number>` (§6). Keywords and function names are ASCII case-insensitive; SVG whitespace around the color is ignored.
-- **Not read:** other color functions (`hwb()`, `lab()`, `oklch()`, `color()`, `color-mix()`), system colors such as `Canvas`, `none` channels, `calc()` and SVG 1.1 `icc-color(…)`. They return `undefined`, so B41 leaves them as they are. They can be added later without an API change.
+- **Not read:** other color functions (`hwb()`, `lab()`, `oklch()`, `color()`, `color-mix()`), system colors such as `Canvas`, `none` channels, `calc()` and SVG 1.1 `icc-color(…)`. They return `undefined`, so `replaceColor` leaves them as they are. They can be added later without an API change.
 - **Writing.** Hex is lowercase and as short as possible (`#f00`, alpha digits only when the alpha is not `1`), with the alpha rounded to one of its 256 steps. `rgb()` and `hsl()` use the comma-separated syntax, which SVG 1.1 renderers read too, as `rgba()` and `hsla()` when the alpha is not `1`. `stringifyColor` throws a `TypeError` for a value that would not read back: a non-finite number, a hex channel that is not an integer from 0 to 255, a hex alpha outside 0-1, or an unknown name.
 - **Named colors** are a literal table in `named.ts` from name to hex digits (`transparent` is `00000000`). A test checks the names against `@webref/css` `<named-color>`, and a browser test checks the values against what a canvas makes of each name in Chromium, Firefox and WebKit.
 
 ### Normalization
 
-`normalizeColor(color)` converts a color to one form, so that colors which look the same compare equal (B40): a hex color with integer channels from 0 to 255 and an alpha rounded to one of 256 steps, or `currentColor`. `stringifyColor` then writes it as a string, so `stringifyColor(normalizeColor(parseColor(text)))` is `#f00` for `red`, `#FF0000`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` alike.
+`normalizeColor(color)` converts a color to one form, so that colors which look the same compare equal: a hex color with integer channels from 0 to 255 and an alpha rounded to one of 256 steps, or `currentColor`. `stringifyColor` then writes it as a string, so `stringifyColor(normalizeColor(parseColor(text)))` is `#f00` for `red`, `#FF0000`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` alike.
 
 - **sRGB only.** Every notation `parseColor` reads is sRGB, so the result loses nothing a browser keeps: browsers store these colors with 8-bit channels too, and serialize `rgb(127.5, 0, 0)` as `rgb(128, 0, 0)`.
 - **As CSS renders it.** Named colors take their CSS value, `hsl()` is converted with the algorithm in CSS Color 4, the hue wraps around, and values outside the range are clamped: `rgb(300, 0, 0)` is `#f00`, `hsl(0, 200%, 150%)` is `#fff`. A browser test compares the `hsl()` conversion with the browsers, allowing one step where engines round half-way channels differently.
@@ -596,7 +595,7 @@ These rules keep `extractColors` and `replaceColor` consistent: every color `ext
 
 ### Finding and replacing
 
-`extractColors(parent)` lists the colors and paints written in a document or element, and `replaceColor(parent, from, to)` replaces one color everywhere it is written (B41). Both take a document or an element, and an element is scanned itself, not only its descendants, so `extractColors(getRoot(document))` includes `<svg fill="…">`.
+`extractColors(parent)` lists the colors and paints written in a document or element, and `replaceColor(parent, from, to)` replaces one color everywhere it is written. Both take a document or an element, and an element is scanned itself, not only its descendants, so `extractColors(getRoot(document))` includes `<svg fill="…">`.
 
 ```ts
 // <svg><style>.a { fill: #F00 }</style><path fill="url(#g) red" stroke="none"/></svg>
@@ -620,7 +619,7 @@ replaceColor(document, "red", "#00f"); // 2
 
 ## 13. Paths
 
-The paths module reads, writes and normalizes path data, the value of `d` (v0.4). `parsePath(text)` and `stringifyPath(path)` work on strings (§3, rule 3; B44); normalization converts relative commands to absolute and shorthand commands to full ones (B45). This section records the data model and parsing (B44), how numbers are kept and how path data is written (B43, A23), and normalization (B45).
+The paths module reads, writes and normalizes path data, the value of `d` (v0.4). `parsePath(text)` and `stringifyPath(path)` work on strings (§3, rule 3); normalization converts relative commands to absolute and shorthand commands to full ones. This section records the data model and parsing, how numbers are kept and how path data is written (A23), and normalization.
 
 ### Data model
 
@@ -646,7 +645,7 @@ parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
 
 - **Grammar.** SVG 1.1 and SVG 2 path data: the first command is `M` or `m`; arguments are separated by SVG whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`M0-1`, `l.5.5`); a comma may stand between sets of arguments but not before the first one or after the last one; `Z` takes no arguments; an arc flag is one `0` or `1`, so `a5 5 0 015 5` reads. Numbers follow CSS `<number>` with the scanner of the typed reads (§6): `.5` and `1e3`, but not `5.`, which SVG 1.1 allowed and browsers reject; a number too large to be finite is invalid. The SVG 2 draft's bearing command `B` is not read, as no browser implements it.
 - **Empty is valid.** Empty text or whitespace only is an empty path, `[]`, which SVG defines as rendering nothing.
-- **Invalid is `undefined`, as a whole.** Browsers draw the commands before an error, but a path cut at the error would lose the rest when written back, so `parsePath` returns `undefined`, as the typed reads do (A21). A function that reads the valid prefix can be added for geometry (B47) if it needs one.
+- **Invalid is `undefined`, as a whole.** Browsers draw the commands before an error, but a path cut at the error would lose the rest when written back, so `parsePath` returns `undefined`, as the typed reads do (A21). A function that reads the valid prefix can be added for geometry if it needs one.
 - **Corpus.** Every one of the 35,317 `d` attributes in the fixtures and icon sets parses, reads back from `stringifyPath` unchanged, and is written the same way again (§7). Property-based tests check the same for random paths, and that any valid spelling of a random path, with or without repeated letters, separators and exponents, reads as that path.
 - **Bundle size** (§7): `parsePath` alone is about 1.5 kB minified, 0.7 kB gzipped, `stringifyPath` 1.0 kB and 0.5 kB. A bundle of `parse` alone does not change.
 
@@ -654,7 +653,7 @@ parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
 
 - **Read exactly.** Each number is parsed into the JavaScript number nearest to the text, as `Number()` does, and nothing is rounded: `0.1` is read as the double nearest 0.1. Browsers keep path coordinates as 32-bit floats, so a double keeps more than any renderer uses.
 - **Written in the shortest form that reads back.** `stringifyPath` writes each number as ECMAScript `Number.prototype.toString` does: the shortest decimal that parses to the same double, such as `0.1`, `-3.5`, `1e-7` or `1e+21`. The exponent forms are valid in the SVG 1.1 and SVG 2 path grammars. `-0` is written as `0`, and `NaN` or an infinity throws a `TypeError`, as in `stringifyColor` (§12). So writing never changes a value, and a path that is read and written again has exactly the numbers it had. Of about 1.55 million numbers in the `d` attributes of the icon corpus, every one is written back with the same value; only the spelling of 3 numbers changes, from `10e-4` to `0.001` and similar.
-- **No implicit rounding.** Rounding loses data, and how much is acceptable depends on the use: 2-3 decimal places are enough for a 24×24 icon, not for a map. A precision is therefore never applied by default. Rounding is an explicit step, done with optimization (B49) or as an option of `stringifyPath` when one is needed (A15, B50).
+- **No implicit rounding.** Rounding loses data, and how much is acceptable depends on the use: 2-3 decimal places are enough for a 24×24 icon, not for a map. A precision is therefore never applied by default. Rounding is an explicit step, done with optimization or as an option of `stringifyPath` when one is needed (A15).
 - **Exact sums.** Converting a relative command to an absolute one adds coordinates, and reflecting a control point for a shorthand command computes `2 × current − control`. In doubles this shows binary noise, such as `0.1 + 0.2 = 0.30000000000000004`, for about one sum in five of random decimals. Normalization removes the noise without rounding away data: a result is rounded to the larger number of decimal places of its operands, counted from their shortest form, which is exactly the decimal result. `M0.1 0 l0.2 0` becomes `M0.1 0 L0.3 0`. Doubling does not add decimal places. The tests check the sums against integer arithmetic.
 
 ### Output format
@@ -665,7 +664,7 @@ parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
 M10,20l5-5 10 0h10 .5Z   →   M10 20 l5 -5 l10 0 h10 h0.5 Z
 ```
 
-- **Commands are kept as written.** Absolute and relative letters, shorthand commands (`H`, `V`, `S`, `T`) and the case of `Z` stay as they are; converting them is normalization (B45), as converting color notations is (§12).
+- **Commands are kept as written.** Absolute and relative letters, shorthand commands (`H`, `V`, `S`, `T`) and the case of `Z` stay as they are; converting them is normalization, as converting color notations is (§12).
 - **Every segment has its letter.** A command letter followed by several sets of arguments is the same command repeated, and numbers after `M` or `m` are an implicit `L` or `l`. Each set is written with its own letter, which is what it means: `M0 0 10 10` is written `M0 0 L10 10`. Repeated letters are a lexical detail, like quote style in XML, so the tree-level round trip (A6) holds: `parsePath(stringifyPath(path))` equals `path` for any path from `parsePath`, and writing it again gives the same text.
 - **One separator.** The letter is followed directly by its first number, numbers are separated by one space, segments by one space, and there is no space at the start or the end: `M10 20 L30 40 A5 5 0 0 1 50 60 Z`. A negative number or one that starts with `.` is still separated by a space, leading zeros are written (`0.5`), and arc flags are written as `0` and `1`. An empty path is `""`.
 - **Compact output is optimization.** The shortest form, without spaces before `-` or `.`, without repeated letters, with joined arc flags (`a5 5 0 0150 60`), and choosing relative or absolute per segment, saves bytes but is harder to read and to compare in a diff. `minifyPath` writes it, and `roundPath` rounds, with the optimization passes (§16).
@@ -674,7 +673,7 @@ Most paths in the icon corpus are already close to this form: Tabler Icons write
 
 ### Normalization
 
-`normalizePath(path)` converts segments to one form, so that paths drawn the same way are written the same way (B45), as `normalizeColor` does for colors (§12):
+`normalizePath(path)` converts segments to one form, so that paths drawn the same way are written the same way, as `normalizeColor` does for colors (§12):
 
 ```ts
 stringifyPath(normalizePath(parsePath("M10 20 h5 v5 s5 5 10 0 t10 0 z")!));
@@ -685,12 +684,12 @@ stringifyPath(normalizePath(parsePath("M10 20 h5 v5 s5 5 10 0 t10 0 z")!));
 - **Arcs are kept as arcs.** Radii, rotation and flags stay as written, including a negative radius or a zero one, which draws a line. Converting arcs to curves changes the geometry and is not normalization.
 - **Numbers.** Absolute numbers are copied as they are, and computed ones are exact decimal sums (see Numbers): over the corpus, plain double sums show noise in 8,954 of the 35,317 paths, and the exact sums differ from them by at most 5 × 10⁻¹⁴ of the value. Numbers are not checked; `stringifyPath` throws for one that is not finite.
 - **Idempotent and new.** A normalized path normalizes to itself, and the result is a new array of new segments. The first segment must be `M` or `m` and every type known, or a `TypeError` is thrown, as in `stringifyPath`. Every path in the corpus normalizes, and the result reads back from `stringifyPath` unchanged.
-- **Values only, for now.** `normalizePath` works on segments (§3, rule 3). Normalizing every `d` in a document is `parsePath`, `normalizePath` and `stringifyPath` over the elements; a helper for that can come with the optimization passes (B49).
+- **Values only, for now.** `normalizePath` works on segments (§3, rule 3). Normalizing every `d` in a document is `parsePath`, `normalizePath` and `stringifyPath` over the elements; a helper for that can come with the optimization passes.
 - **Bundle size** (§7): `normalizePath` alone is about 1.7 kB minified, 0.7 kB gzipped.
 
 ## 14. Geometry
 
-The geometry module measures path data (v0.5). It works on path segments, not on elements (§3, rule 3): `getPathBounds(parsePath(d)!)`. This section records how bounds are measured (B58, A24; B47) and how length is measured (B59, A25).
+The geometry module measures path data (v0.5). It works on path segments, not on elements (§3, rule 3): `getPathBounds(parsePath(d)!)`. This section records how bounds are measured (A24) and how length is measured (A25).
 
 ### Bounds
 
@@ -729,7 +728,7 @@ getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 
 ## 15. Transforms
 
-The transforms module reads, writes and composes the values of `transform`, `gradientTransform` and `patternTransform` (v0.6). Like the paths module, it works on strings and plain objects, not on elements (§3, rule 3): `parseTransform(el.attributes.transform)`. This section records the matrix model and the grammar (B61, A26; B48), and how path data, arcs included, is transformed (B61, A27; B62).
+The transforms module reads, writes and composes the values of `transform`, `gradientTransform` and `patternTransform` (v0.6). Like the paths module, it works on strings and plain objects, not on elements (§3, rule 3): `parseTransform(el.attributes.transform)`. This section records the matrix model and the grammar (A26), and how path data, arcs included, is transformed (A27).
 
 ### Matrix model
 
@@ -758,7 +757,7 @@ parseTransform("translate(10,20) rotate(45 5 5)");
 // ]
 ```
 
-- **SVG 1.1, as browsers apply it.** SVG 2 gives the `transform` attribute the syntax of the CSS `transform` property, extended by the SVG 1.1 one, but Chromium, Firefox and WebKit apply only the SVG 1.1 syntax in the attributes: `rotate(45deg)`, `translate(10px)`, `translateX(10)`, `skew(10)`, `none` and `ROTATE(45)` are ignored there as a whole, and work only in `style`. `parseTransform` reads what browsers draw, so a list it reads is never a transform browsers leave out, and baking one into path data (B62) never changes the picture.
+- **SVG 1.1, as browsers apply it.** SVG 2 gives the `transform` attribute the syntax of the CSS `transform` property, extended by the SVG 1.1 one, but Chromium, Firefox and WebKit apply only the SVG 1.1 syntax in the attributes: `rotate(45deg)`, `translate(10px)`, `translateX(10)`, `skew(10)`, `none` and `ROTATE(45)` are ignored there as a whole, and work only in `style`. `parseTransform` reads what browsers draw, so a list it reads is never a transform browsers leave out, and baking one into path data never changes the picture.
 - **Functions.** `matrix(a b c d e f)`, `translate(x [y])`, `scale(x [y])`, `rotate(angle [cx cy])`, `skewX(angle)` and `skewY(angle)`, each its own type (`SvgTranslateFunction`, …). Names are case-sensitive. Every argument is a plain number: lengths in user units, angles in degrees.
 - **Separators.** Arguments are separated by whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`translate(-10-20)`, `translate(1.5.5)`); functions by whitespace, one comma, or nothing (`translate(10)scale(2)`). Whitespace may stand before `(` and inside the parentheses. A comma must stand between two arguments or two functions, not at the start or the end. The SVG 1.1 grammar allows several commas between functions, which only Firefox reads; Chromium and WebKit do not, and neither does svg-model.
 - **Numbers** follow CSS `<number>`, with the scanner of the typed reads and of path data (§6, §13): `.5` and `1e3`, but not `5.`, which browsers reject too; a number too large to be finite is invalid.
@@ -788,7 +787,7 @@ translate(10,20)rotate(45,5,5)   →   translate(10 20) rotate(45 5 5)
 
 ### Transforming path data
 
-`transformPath(path, matrix)` returns the path data drawn through the matrix, as if the path had it as its `transform` (B62):
+`transformPath(path, matrix)` returns the path data drawn through the matrix, as if the path had it as its `transform`:
 
 ```ts
 stringifyPath(
@@ -821,7 +820,7 @@ The `transforms` folder holds `parseTransform`, `stringifyTransform`, the transf
 
 ## 16. Optimization
 
-The optimization passes make path data and documents smaller without changing how they render (v0.7). This section records which passes exist, what counts as safe and how precision is chosen (B64, A29); path data (B49) and the document passes (B65) follow it.
+The optimization passes make path data and documents smaller without changing how they render (v0.7). This section records which passes exist, what counts as safe and how precision is chosen (A29); path data and the document passes follow it.
 
 ### Separate functions
 
@@ -836,7 +835,7 @@ removeComments(document);
 - **Tree-shaking.** A bundle gets only the passes it imports (§4). A single `optimize` with flags would pull in every pass, as a preset does.
 - **No options (A15).** Each function takes only its data. The number of decimal places of `roundPath` is data: there is no default it could fall back to (A23).
 - **Values and documents.** Passes on path data and transform lists work on values, not on elements (§3, rule 3), and return new values, as `normalizePath` does. Passes on documents mutate the tree in place and return `void` (A17).
-- **No preset yet.** Which passes are safe to run together by default is a decision of its own, made after the comparison with SVGO on the corpus (B65). A function that runs such a preset can be added on top of the passes later without a breaking change.
+- **No preset yet.** Which passes are safe to run together by default is a decision of its own, made after the comparison with SVGO on the corpus. A function that runs such a preset can be added on top of the passes later without a breaking change.
 
 ### What is safe
 
@@ -858,9 +857,9 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 ### Passes in v0.7
 
-**Path data** (B49): `roundPath` and `minifyPath`, described below.
+**Path data**: `roundPath` and `minifyPath`, described below.
 
-**Documents** (B65), safe:
+**Documents**, safe:
 
 - `removeComments`, `minifyColors`, `minifyPaths` and `minifyTransforms`, described under Documents below.
 - `applyTransforms`, applying the `transform` of a `<path>` to its path data, described under Documents below.
@@ -873,7 +872,7 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 ### Path data
 
-`roundPath(path, decimals)` and `minifyPath(path)` are the path passes (B49). They work on segments, as `normalizePath` does (§13), and are meant to run one after the other:
+`roundPath(path, decimals)` and `minifyPath(path)` are the path passes. They work on segments, as `normalizePath` does (§13), and are meant to run one after the other:
 
 ```ts
 minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
@@ -931,7 +930,7 @@ removeUnusedNamespaces(document);
 
 ### Checked by pixels
 
-`test/render.test.ts` runs in the browser projects only. It draws each document as an image, from a `Blob` URL, to a 128×128 canvas, before and after every pass, safe and context ones, and compares the two (B65):
+`test/render.test.ts` runs in the browser projects only. It draws each document as an image, from a `Blob` URL, to a 128×128 canvas, before and after every pass, safe and context ones, and compares the two:
 
 - **The measure.** The largest difference of one channel, averaged over blocks of 4×4 pixels, must stay within 32 of 255, an eighth of the range. Single pixels are a poor measure: browsers compute the coverage of a pixel from a few rows of samples, so an edge that moves by a hundredth of a pixel across a row of samples changes a line of pixels by up to a quarter, as rounding to `getPathPrecision` does. Averaged over a block, that stays below 16 on the corpus; rounding ten times coarser goes over 32 in one file of twenty, and a hundred times coarser in one of six, up to 236.
 - **The corpus.** Every fixture and every 20th icon of each set, about 600 files, drawn in up to 7 seconds per browser. The passes that change no number, such as `minifyPaths`, draw exactly the same pixels; all the difference comes from rounding. Files with `<foreignObject>` are left out: Chromium does not let a canvas be read after drawing such an image.
@@ -954,7 +953,7 @@ Gzipped, svg-model saves 12.0%, 3.6%, 0.4% and 2.3%, all passes 28.0% of the fix
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet (§11). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
 - **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own. Whitespace between elements is most of what SVGO saves over svg-model on the fixtures.
-- **Whitespace rules.** Where whitespace text can be removed or added without changing rendering: not inside `<text>` and its children, not under `xml:space="preserve"`, not in mixed content. One set of rules serves a pass that removes whitespace-only text and pretty printing in `stringify` (§5, B50).
+- **Whitespace rules.** Where whitespace text can be removed or added without changing rendering: not inside `<text>` and its children, not under `xml:space="preserve"`, not in mixed content. One set of rules serves a pass that removes whitespace-only text and pretty printing in `stringify` (§5).
 - **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
 
 ### Module

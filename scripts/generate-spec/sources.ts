@@ -66,7 +66,7 @@ export const webrefSpecs: readonly string[] = [
 
 /**
  * `@webref/idl` files with the interfaces of the SVG 2 elements, which say how
- * their attributes are reflected (B34).
+ * their attributes are reflected.
  */
 export const webrefIdlFiles: readonly string[] = [
   "SVG",
