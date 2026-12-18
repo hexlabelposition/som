@@ -225,7 +225,7 @@ svg-model/
 - `svg-model` is the only entry point and exports the whole public API (A7).
 - `package.json` `exports` lists exactly `.` and `./package.json`; tsdown builds one entry (`platform: "neutral"`, `target: "es2022"`, ESM, `.d.ts`).
 - Core exports: `parse`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
-- No options for now (A15). Each function takes only its data. When options are needed, they are added as an optional last argument, which is not a breaking change.
+- No options for now (A15, B50). Each function takes only its data. When options are needed, they are added as an optional last argument, which is not a breaking change (§5).
 
 ### Single entry point
 
@@ -285,10 +285,18 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 
 ### Deferred options
 
-These options are candidates for later and are not part of the API yet (A15):
+v1.0 has no options (A15, B50). Adding one later is not a breaking change, and none is needed yet. The candidates, and what would bring each back:
 
-- `parse`: trimming whitespace-only text, source positions on nodes, configurable limits.
-- `stringify`: pretty printing with indentation.
+- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is not a parse setting but an optimization pass of its own (A29), with the whitespace rules of §16. Returns with that pass.
+- **Source positions on nodes** (`parse`). They add fields to every node that hand-built nodes lack, and slow parsing; parse errors already give `line`, `column` and `offset`. Returns when a linter or editor integration needs them.
+- **Configurable limits** (`parse`). The fixed limits fit every corpus file and icon, and a lower input limit is a check of `input.length` before `parse`. Returns when real files exceed a limit.
+- **Pretty printing** (`stringify`). Indentation is new whitespace text, which changes rendering inside `<text>`, under `xml:space="preserve"` and in mixed content, and a parsed tree already holds the source line breaks. It needs the same whitespace rules as trimming. Returns with them.
+
+When an option is added, it has this form, for every function alike:
+
+- One `options` object as the optional last argument: `parse(input, options?)`.
+- Every field is optional, and `{}` gives the same result as no argument.
+- Field names are camelCase, such as `maxDepth`, and mean the same in every function that takes them.
 
 ### Performance rules
 
@@ -927,6 +935,7 @@ Gzipped, svg-model saves 12.0%, 3.6%, 0.4% and 2.3%, all passes 28.0% of the fix
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet (§11). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
 - **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own. Whitespace between elements is most of what SVGO saves over svg-model on the fixtures.
+- **Whitespace rules.** Where whitespace text can be removed or added without changing rendering: not inside `<text>` and its children, not under `xml:space="preserve"`, not in mixed content. One set of rules serves a pass that removes whitespace-only text and pretty printing in `stringify` (§5, B50).
 - **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
 
 ### Module

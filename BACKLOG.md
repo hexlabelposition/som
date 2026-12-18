@@ -112,7 +112,7 @@ Settle the API before it is frozen.
 
 - [x] **B70** Rename the package to `svg-model` before the freeze: the code and docs, the GitHub repository, the `npm` trusted publisher, the first release under the new name; remove `@hexlabelposition/som` from npm. Released as v0.7.1, the code of v0.7.0, published by hand; the trusted publisher was configured after it
 - [x] **B57** Namespace export like zod's `z`: `import { s } from "svg-model"` (A19, ARCHITECTURE §4); decide named exports, types and the name, and check tree-shaking first. Deferred: tsdown builds `s` as an object and esbuild keeps a re-exported namespace whole, so `s.parse` bundles the whole library; named exports stay, and README shows `import * as s`
-- [ ] **B50** Options, only when really needed (A15): trim whitespace, source positions, custom limits, pretty print
+- [x] **B50** Options, only when really needed (A15): trim whitespace, source positions, custom limits, pretty print. None in v1.0: each is deferred with what would bring it back, and the form of future options is fixed (ARCHITECTURE §5); trimming and pretty printing wait for whitespace rules (§16)
 - [ ] **B67** Review the API and the open questions below before the freeze
 - [ ] **B68** Release v1.0.0
 
