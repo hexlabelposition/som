@@ -28,7 +28,36 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 - Tests in Chromium, Firefox and WebKit.
 - Markdown formatting check. Changes to Markdown and `LICENSE` alone skip CI and run only this check, in the docs workflow.
 
-**Release:** pushing a signed `vX.Y.Z` tag that matches `package.json` runs CI, builds the package in a job without publishing permissions, stages it on npm with trusted publishing (OIDC, no long-lived token, provenance attached) and creates a GitHub release with generated notes. A staged version becomes installable only after a maintainer approves it with 2FA; the trusted publisher may stage but not publish. Pre-release versions (`X.Y.Z-beta.N`) are staged under the `next` dist-tag. The workflow stops before building if the tag is lightweight or GitHub does not verify its signature. The tag and the approval are the only manual steps; `npm pack --dry-run` runs in regular CI so packaging problems show up before a tag.
+**Release:** pushing a signed `vX.Y.Z` tag that matches `package.json` runs CI, builds the package in a job without publishing permissions, stages it on npm with trusted publishing (OIDC, no long-lived token, provenance attached) and creates a GitHub release with generated notes. A staged version becomes installable only after a maintainer approves it with 2FA; the trusted publisher may stage but not publish. Pre-release versions (`X.Y.Z-beta.N`) are staged under the `next` dist-tag. The workflow stops before building if the tag is lightweight or GitHub does not verify its signature. The tag and the approval are the only manual steps of publishing; `npm pack --dry-run` runs in regular CI so packaging problems show up before a tag.
+
+To release, check that CI on `main` is green: a pushed tag publishes, and an npm version cannot be published again.
+
+1. Set the version and commit it as `chore: release X.Y.Z`:
+
+   ```sh
+   npm version X.Y.Z --no-git-tag-version
+   ```
+
+2. Create a signed tag, check its signature and push. The signing key has to be on your GitHub account:
+
+   ```sh
+   git tag -s vX.Y.Z -m "vX.Y.Z" && git tag -v vX.Y.Z
+   git push origin main vX.Y.Z
+   ```
+
+3. When the workflow has staged the package, approve it with 2FA, on the Staged Packages tab on npmjs.com or with:
+
+   ```sh
+   npm stage list svg-model
+   npm stage approve <stage-id>
+   ```
+
+4. Replace the generated release notes: what is new, how it is tested, the sizes of new exports and whether a bundle of `parse` alone changes, ending with the generated **Full Changelog** link:
+
+   ```sh
+   bun run size --compare <previous version>
+   gh release edit vX.Y.Z --notes-file <notes file>
+   ```
 
 **Bundle size** (A28): the size of an export is that of a bundle with only that export, as an application that imports nothing else gets it.
 
