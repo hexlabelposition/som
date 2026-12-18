@@ -20,7 +20,7 @@ const newerNames: ReadonlySet<string> = new Set([
  * An opaque color is written as the shorter of its hex form and a named
  * color with the same value: `#f00` for `rgb(255, 0, 0)`, `red` for
  * `#ff0000`, `tan` for `#d2b48c`. Channels are rounded to integers as CSS
- * renders them (ARCHITECTURE §12), so `rgb(127.5, 0, 0)` is `maroon`. Names
+ * renders them (MODULES §2), so `rgb(127.5, 0, 0)` is `maroon`. Names
  * that only CSS Color 3 and 4 define, `transparent` and `rebeccapurple`, are
  * not written. A color with an alpha other than 1 and `currentColor` have
  * no spelling here, since `#rgba` and `#rrggbbaa` are CSS Color 4 too.
@@ -67,12 +67,12 @@ const colorText = (value: string, url: string | undefined): string =>
  * included, in its shortest spelling, where `minifyColor` gives one that is
  * shorter than the color as written.
  *
- * Colors are rewritten where `extractColors` finds them (ARCHITECTURE §12):
+ * Colors are rewritten where `extractColors` finds them (MODULES §2):
  * presentation attributes, `style` attributes and the declarations of
  * `<style>` elements, and the fallback color after `url(…)`. Only the color
  * changes; `!important`, other declarations, comments and spacing stay as
  * they are. Every color draws as it did, so the pass is safe in the sense of
- * ARCHITECTURE §16.
+ * OPTIMIZE.
  *
  * @example
  * ```ts

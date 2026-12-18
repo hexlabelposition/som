@@ -1,4 +1,4 @@
-// Builds `src/spec/generated/` from the pinned sources (ARCHITECTURE §11).
+// Builds `src/spec/generated/` from the pinned sources (MODULES §1).
 // With `--check`, compares the result with the committed files instead and
 // fails if they differ.
 

@@ -94,7 +94,7 @@ function cleanElement(
  * whatever their prefix. Renderers ignore them, so the picture stays the
  * same, but reopening the file in the editor loses what it kept there, such
  * as layer names and guides: the pass is a context pass in the sense of
- * ARCHITECTURE §16. A prefix that a `<style>` may select by, as in
+ * OPTIMIZE. A prefix that a `<style>` may select by, as in
  * `[inkscape\:label]`, is kept. Prefixes declared outside an element passed
  * in are not known, so pass the document to clean all of it.
  *

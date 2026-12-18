@@ -1,5 +1,5 @@
 /**
- * Pinned spec sources (ARCHITECTURE §11). Updating a source is a separate
+ * Pinned spec sources (MODULES §1). Updating a source is a separate
  * commit that changes the pin and regenerates `src/spec/generated/`.
  */
 

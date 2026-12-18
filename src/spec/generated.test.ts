@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { svg11Elements, svg11Groups } from "./generated/svg11";
 import { svg2Elements, svg2Groups } from "./generated/svg2";
 
-// Spot checks of the generated value types (ARCHITECTURE §11). `bun run
+// Spot checks of the generated value types (MODULES §1). `bun run
 // spec:check` proves the data matches its sources; these prove the generator
 // reads them as intended.
 

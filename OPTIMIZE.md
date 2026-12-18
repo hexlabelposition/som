@@ -1,0 +1,141 @@
+# Optimization
+
+The optimization passes make path data and documents smaller without changing how they render (v0.7). The rules every module follows are in ARCHITECTURE. This document records which passes exist, what counts as safe and how precision is chosen (A29); path data and the document passes follow it.
+
+## 1. Separate functions
+
+Each pass is its own exported function; there is no `optimize(document, options)` and no plugin list (A29):
+
+```ts
+const path = parsePath(element.attributes.d)!;
+element.attributes.d = minifyPath(roundPath(path, 2));
+removeComments(document);
+```
+
+- **Tree-shaking.** A bundle gets only the passes it imports (ARCHITECTURE §4). A single `optimize` with flags would pull in every pass, as a preset does.
+- **No options (A15).** Each function takes only its data. The number of decimal places of `roundPath` is data: there is no default it could fall back to (A23).
+- **Values and documents.** Passes on path data and transform lists work on values, not on elements (ARCHITECTURE §3, rule 3), and return new values, as `normalizePath` does. Passes on documents mutate the tree in place and return `void` (A17).
+- **No preset yet.** Which passes are safe to run together by default is a decision of its own, made after the comparison with SVGO on the corpus. A function that runs such a preset can be added on top of the passes later without a breaking change.
+
+## 2. What is safe
+
+A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `background-image`, draws the same picture before and after it, except for the rounding the caller asked for. Showing a file on its own is what optimization is for; the stricter rule, that nothing changes in any context, would leave almost nothing to remove, because a page can style the inline SVG by class, script it, or link to its elements by `id`.
+
+- **Context passes are separate.** Passes that are safe on their own but can break a page that uses the file, such as removing `<metadata>`, editor data or unused `id` attributes, are named for what they remove and say in their TSDoc what they can break. They will never be part of a default preset.
+- **When unsure, do nothing.** A pass that cannot tell whether a change is safe leaves the element alone rather than guess, as the colors module leaves selectors unresolved (A22). In particular, a pass that depends on which styles apply skips any document with a `<style>` element that may set them, since selectors are not matched (MODULES §2), and passes that change the tree skip `<script>`, event handler attributes and `xml:space="preserve"` content.
+- **Checked by pixels.** Browser tests draw documents before and after the passes as images to a 128×128 canvas in Chromium, Firefox and WebKit and compare the pixels (see Checked by pixels below). Unit and property tests check each pass as for the other modules.
+
+## 3. Precision
+
+Rounding stays explicit (A23): the caller gives the number of decimal places, as `floatPrecision` does in SVGO.
+
+- **Decimal places, not significant digits.** Coordinates in one drawing share one scale, so the same absolute error is what matters everywhere in it; significant digits would keep `0.5` to a millionth and move `1000.5` by a unit.
+- **No accumulated error.** `roundPath` rounds the absolute position of every point, end and control points alike, and writes relative commands as exact decimal differences of the rounded positions (MODULES §3). Rounding relative numbers on their own would add up: a hundred `l0.004` rounded to two decimals move the end of the path by 0.4.
+- **Arcs.** Radii are rounded to the same places, except where that would change the shape: a radius that would become 0, which draws a line, and radii too small to reach the end point, which renderers scale up so that only their ratio counts, are kept as written. The rotation is kept, since an error in degrees moves a point by the radius times that error, not by a fixed amount, and the flags are not numbers. An arc whose end point would round onto its start, which draws nothing, ends one unit away instead.
+- **Shortest form.** A rounded number is written in its shortest form, as everywhere (MODULES §3), so `1.50` is `1.5`.
+- **Precision from the drawing.** `getPathPrecision(viewBox, matrix)` returns the fewest decimal places that keep every point of a path within 10⁻⁴ of the larger side of the `viewBox`, as seen through `matrix`, the map from the coordinates of the element to those of the root: one and a half units of the last place, the most `roundPath` moves a point, times the largest stretch of the matrix, its larger singular value, must not exceed that. This gives 3 places for a 24×24 icon at scale 1, where 2 would move a reflected control point by up to 0.015, and 4 inside `scale(10)`; a drawing shown 2000 px wide moves by at most 0.2 px. A matrix that stretches nothing, such as `scale(0)`, draws nothing and gives `undefined`. The caller still passes the result to `roundPath`, so rounding is never implicit.
+
+## 4. Passes in v0.7
+
+**Path data**: `roundPath` and `minifyPath`, described below.
+
+**Documents**, safe:
+
+- `removeComments`, `minifyColors`, `minifyPaths` and `minifyTransforms`, described under Documents below.
+- `applyTransforms`, applying the `transform` of a `<path>` to its path data, described under Documents below.
+
+- `roundPaths`, described under Documents below too.
+
+- `removeUnusedNamespaces`, described under Context passes below, since it is the step after them.
+
+**Documents**, context passes: `removeMetadata`, `removeEditorData` and `removeUnusedIds`, described under Context passes below.
+
+## 5. Path data
+
+`roundPath(path, decimals)` and `minifyPath(path)` are the path passes. They work on segments, as `normalizePath` does (MODULES §3), and are meant to run one after the other:
+
+```ts
+minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
+// "m10 20v10.5h10"
+```
+
+- **`roundPath`** returns a new path with the same commands, rounded as described under Precision: every point a segment writes is within half a unit of the last place of where it was. The control point that `S` or `T` reflects is computed from two rounded points and is within one and a half units, and an arc kept from collapsing ends one unit away. A rounded path rounds to itself. Places are an integer from 0 to 100, as `toFixed` takes, or a `RangeError` is thrown.
+- **`minifyPath`** writes the shortest path data of the same path. Each segment may be written absolute or relative, `L` as `H` or `V` along an axis, and `C` or `Q` as `S` or `T` where its first control point is exactly the one they imply. A letter is left out where the previous one implies it, `L` after `M` and `l` after `m` included. Numbers lose a leading zero (`.5`) and take an exponent where that is shorter (`1e-5`), unless the plain form saves a space: `1.5.0002` rather than `1.5 2e-4`. There is no space before `-`, before a second `.` after a number with a point, or after an arc flag, as both grammars allow (MODULES §3): `a5 5 0 0110 0`. Of two forms that are as long, the relative one is chosen, the first `m` included: the bytes are the same, and relative numbers repeat more, so gzip makes them shorter, by 0.3 to 1.2 percentage points over the absolute ones on the corpora.
+- **The whole path, not segment by segment.** The choice of one segment changes the next one only through the letter it can leave out and through what it ends with, a letter, a flag, a number with a point or another number. `minifyPath` keeps the shortest text for each of these states, segment by segment, so the result is the shortest these forms allow; choosing each segment on its own leaves letters in that a relative moveto would have implied.
+- **No number changes.** A relative form is used only where adding its numbers back to the current point gives exactly the same numbers, with the exact sums of normalization (MODULES §3), and `S` and `T` only where the implied control point is exactly the written one. So `parsePath` of the result normalizes to what the path normalizes to, for decimals and for any double; the tests check both, and that a minified path minifies to itself. `-0` is written as `0`.
+- **Not removed:** segments of zero length, which draw a dot with a round or square line cap, and a line back to the start before `Z`, which changes the line join there.
+- **Corpus.** Over the 35,317 `d` attributes of the fixtures and icon sets, 6.88 million characters as written, `stringifyPath` writes 8.57 million, `minifyPath` 6.58 million, 4.4% less than as written, since most icons were already minified by SVGO, and no path is longer than it was written. After `roundPath` to 3 places they are 6.42 million, and to 2 places 5.48 million, 20% less. Every path, minified as it is and after rounding to 2 places, reads back as the same path.
+- **Bundle size** (TOOLING §1): `roundPath` alone is about 2.1 kB minified, 1.1 kB gzipped, `minifyPath` 4.4 kB and 1.8 kB, including `normalizePath`. A bundle of `parse` alone does not change.
+
+## 6. Documents
+
+The first document passes rewrite values in place and never add, remove or move an element. Each takes a document or an element, the element itself included, mutates it and returns `void` (A17):
+
+```ts
+removeComments(document);
+minifyColors(document);
+minifyPaths(document);
+minifyTransforms(document);
+```
+
+- **`removeComments`** removes every comment except those that start with `!`, such as `<!--! license -->`, which JavaScript and CSS minifiers keep too. Texts that a removed comment stood between are joined into one, as `parse` would read the output, so the result round-trips. Text in `<style>` and `<script>` reads the same, since an XML comment is not part of it.
+- **`minifyColors`** writes each color where `extractColors` finds it (MODULES §2), `<style>` declarations included, since only the value changes, as `minifyColor(color)` gives it, when that is shorter than the color as written. `minifyColor` returns the shorter of the hex form of the normalized color and a named color with that value, such as `red` for `#ff0000` and `#000` for `black`, or `undefined` for `currentColor` and a color with an alpha other than 1: `#rgba`, `#rrggbbaa`, `transparent` and `rebeccapurple` are CSS Color 3 and 4, which SVG 1.1 renderers do not read, so they are never written either. Channels are rounded as CSS renders them (MODULES §2), so `rgb(127.5, 0, 0)` becomes `maroon`; an `hsl()` color whose channel falls half-way may be one step off in one engine, which normalization allows for.
+- **`minifyPaths`** writes the `d` of every `<path>`, `<glyph>` and `<missing-glyph>` with `minifyPath` when that is shorter, so every path draws exactly as it did. Path data that does not parse, prefixed elements such as `<svg:path>` and other attributes with path data, such as `path` on `<animateMotion>`, are left as they are.
+- **`minifyTransforms`** writes every `transform`, `gradientTransform` and `patternTransform` with `minifyTransform(functions)` when that is shorter, and removes a list that does nothing. `minifyTransform` drops functions that do nothing and optional arguments with their default value, then writes whichever is shortest of that list, one function, a translation and a scale, or `matrix(…)`, among those whose matrix is exactly the same: `translate(10-5)` for `matrix(1, 0, 0, 1, 10, -5)`, `scale(2)` for `translate(0, 0) scale(2, 2)`. Functions are written without a space between them, and numbers without a leading zero, with an exponent where that is shorter, and without a space before `-` or a second `.`.
+- **`roundPaths(document)`** rounds the `d` of every `<path>` to the places `getPathPrecision` gives for it and writes it with `minifyPath` when that is shorter. The drawing is the `viewBox` of the root `<svg>`, or its `width` and `height` in pixels; without either, nothing is rounded. The matrix of a path is the product of the `transform` of its ancestors and its own, built while walking down from the root, which is all the matrix from the root to an element (MODULES §5) needs where nothing else moves it.
+- **Where the matrix is unknown, nothing is rounded.** A path is left alone inside any element but `<g>`, `<a>` and `<switch>`: `<defs>`, `<symbol>`, `<marker>`, `<pattern>`, `<clipPath>` and `<mask>` draw their children elsewhere or at another scale, `objectBoundingBox` units among them, and a nested `<svg>` has a `viewBox` of its own. So is a path that an `href` links to, or whose ancestor one links to, since `<use>` may draw it again at any scale; a path in or under an element with a `transform` that does not parse, a `style` that sets `transform`, `scale`, `rotate`, `translate`, `zoom` or an `offset-*` property, or an `<animateTransform>` or `<animateMotion>` child; and every path of a document with a `<script>` or a `<style>` whose text mentions one of these properties.
+- **`applyTransforms(document)`** draws the path data of each `<path>` with a `transform` through its matrix with `transformPath` (MODULES §5), writes it with `minifyPath` and removes the attribute, when that is shorter than the two were: usually for a translation or a scale, rarely for a rotation, whose sines are long. A transform scales the stroke and places paint servers, markers, clips, masks and filters in the coordinates of the path, so a path is left alone when anything depends on them: a stroke or markers, set on it or inherited, a fill with `url(…)`, set or inherited, `clip-path`, `mask`, `filter` or `vector-effect` on it, a child other than `<title>`, `<desc>` and `<metadata>`, such as an animation, a `style` that moves it, an `href` that links to it or an ancestor, since `<use>` may give it a stroke, or an ancestor other than `<g>`, `<a>` and `<switch>`. So is a path with a matrix without an inverse, which draws nothing while the collapsed path would draw a line, and every path of a document with a `<script>`, or a `<style>` that mentions any of these properties or `url(`. Inherited values are read from the `style` attribute and the presentation attributes of the path and its ancestors, the nearest first, skipping `inherit`.
+- **Linked gradients and patterns.** A gradient or pattern with `href` or `xlink:href` takes the `gradientTransform` or `patternTransform` of the element it links to when it has none of its own, so an identity there is kept, written `scale(1)`, rather than removed.
+- **Corpus.** No path in the fixtures and icon sets has a `transform` of its own, so `applyTransforms` changes nothing there and is checked by its unit tests and the pixel comparison in browsers. Every fixture and icon, after `roundPaths`, round-trips, and in a document without transforms, no point of a path moves by more than 10⁻⁴ of the larger side of the `viewBox`. With it, the fixtures are 9.1% shorter and Simple Icons, written with 4 places in a 24×24 `viewBox`, 4.7%; Bootstrap Icons and Tabler Icons already have the places it keeps. Every fixture and icon, after the four other passes, is no longer than it was, round-trips, keeps only `<!--! … -->` comments and has the same elements with the same normalized paths, transform matrices and colors. Most of the saving is path data, since the icon sets are already minified: the passes make the fixtures 6.1% shorter, Tabler Icons 5.2%, Bootstrap Icons 3.4% and Simple Icons 1.5%.
+- **Bundle size** (TOOLING §1): `removeComments` alone is about 0.6 kB minified, 0.3 kB gzipped, `minifyPaths` 6.4 kB and 2.6 kB, `minifyTransforms` 5.1 kB and 2.2 kB, `minifyColor` 5.4 kB and 2.5 kB, `minifyColors` 14.1 kB and 5.5 kB, most of it the color scanner and the named color table, `getPathPrecision` 0.3 kB and 0.3 kB, `applyTransforms` 15.7 kB and 6.1 kB, most of it `transformPath` and `minifyPath`, and `roundPaths` 15.9 kB and 6.1 kB, the sum of the path functions, the transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses. A bundle of `parse` alone does not change.
+
+## 7. Context passes
+
+Three passes remove data that draws nothing but that someone else may read: a page that styles or scripts the file by id, a link to `file.svg#id`, or an editor that opens the file again. They take a document or an element and mutate it like the other document passes; pass the document, since a reference or namespace declaration outside an element passed in is not seen.
+
+```ts
+removeMetadata(document);
+removeEditorData(document);
+removeUnusedIds(document);
+removeUnusedNamespaces(document);
+```
+
+- **`removeMetadata`** removes every `<metadata>` element, where editors write the license, author and title as RDF. `<title>` and `<desc>` stay: screen readers use them.
+- **`removeEditorData`** removes the elements and attributes in the namespaces of Inkscape, Sodipodi, Adobe Illustrator and its extensions, Sketch and Serif (Affinity), and their declarations. A namespace is recognized by its URI, whatever its prefix, following the declarations in scope, so a prefix declared again for another URI below is kept. A prefix that a `<style>` may select by, as `[inkscape\:label]` or `inkscape|label`, is kept. Reopening the file in the editor then loses layers, guides and the like.
+- **`removeUnusedIds`** removes the `id` attributes nothing in the document refers to. An id counts as used when an `href` or `xlink:href` links to it, a `url(#…)` in any attribute or `<style>` names it, a `<style>` contains it as `#id`, as a selector or anything else, an animation's `begin` or `end` waits for it, or an ARIA relation, or an HTML attribute such as `for` inside `<foreignObject>`, lists it. It keeps the ids of `<view>` and `<symbol>`, which are only there for links from outside, and ids with anything but ASCII letters, digits, `_` and `-`, which a reference may write escaped or encoded, such as `#a\.b` in CSS. A document with a `<script>`, an event handler attribute, or a style sheet it imports with `@import` or links with `<?xml-stylesheet?>` keeps every id, since those may refer to any of them.
+- **`removeUnusedNamespaces`** is not a context pass: it removes the `xmlns:prefix` declarations that no element or attribute name in their scope uses, such as the `xmlns:rdf` and `xmlns:dc` that `removeMetadata` leaves behind, and an unused `xmlns:svg`. A declaration nobody uses draws nothing and changes nothing anyone reads. The default namespace, `xmlns`, stays.
+- **Texts are joined** where a removed element stood between two, as for comments, so the output round-trips.
+- **Corpus.** Every fixture and icon, after the context passes and `removeUnusedNamespaces`, round-trips, and every `href` and `url(#…)` that found an element still finds it. The icon sets have no metadata, editor data or unused ids; the fixtures are 28.2% shorter after all passes, against 10.4% after the safe ones, mostly from the metadata and editor data of the Inkscape files.
+- **Bundle size** (TOOLING §1): `removeMetadata` alone is about 0.6 kB minified, 0.3 kB gzipped, `removeEditorData` 2.1 kB and 0.9 kB, `removeUnusedIds` 1.7 kB and 0.8 kB, `removeUnusedNamespaces` 0.7 kB and 0.4 kB.
+
+## 8. Checked by pixels
+
+`test/render.test.ts` runs in the browser projects only. It draws each document as an image, from a `Blob` URL, to a 128×128 canvas, before and after every pass, safe and context ones, and compares the two:
+
+- **The measure.** The largest difference of one channel, averaged over blocks of 4×4 pixels, must stay within 32 of 255, an eighth of the range. Single pixels are a poor measure: browsers compute the coverage of a pixel from a few rows of samples, so an edge that moves by a hundredth of a pixel across a row of samples changes a line of pixels by up to a quarter, as rounding to `getPathPrecision` does. Averaged over a block, that stays below 16 on the corpus; rounding ten times coarser goes over 32 in one file of twenty, and a hundred times coarser in one of six, up to 236.
+- **The corpus.** Every fixture and every 20th icon of each set, about 600 files, drawn in up to 7 seconds per browser. The passes that change no number, such as `minifyPaths`, draw exactly the same pixels; all the difference comes from rounding. Files with `<foreignObject>` are left out: Chromium does not let a canvas be read after drawing such an image.
+- **Random documents.** No path in the corpus has a `transform` of its own, so 100 random closed shapes of lines, curves and arcs per run, with random translations, scales and rotations on the path and on its group, are drawn the same way. They exercise `applyTransforms`, `minifyTransforms` and `roundPaths` under a matrix.
+
+## 9. Compared with SVGO
+
+`bun run optimize:compare` builds the package and writes every corpus file as it is, after the passes that draw the same, after all passes, and after SVGO 4.1.0 with its default preset, pinned like the benchmark competitors (TOOLING §2):
+
+| Corpus (files)         | As written | svg-model, safe passes | svg-model, all passes | SVGO 4, default preset |
+| ---------------------- | ---------- | ---------------------- | --------------------- | ---------------------- |
+| Fixtures (11)          | 14.2 kB    | −18.0%                 | −34.3%                | −53.7%                 |
+| Simple Icons (3466)    | 4993 kB    | −4.7%                  | −4.7%                 | −10.3%                 |
+| Bootstrap Icons (2078) | 1245 kB    | −3.4%                  | −3.4%                 | −0.9%                  |
+| Tabler Icons (6238)    | 3649 kB    | −9.1%                  | −9.1%                 | −17.6%                 |
+
+Gzipped, svg-model saves 12.0%, 3.6%, 0.4% and 2.3%, all passes 28.0% of the fixtures, and SVGO 40.7%, 9.7%, 1.3% and 5.9%. SVGO is ahead mostly through what svg-model defers: it removes whitespace between elements, the XML declaration and attributes with their default value, such as `fill="none"` on a path in a group with `fill="none"`, converts shapes to paths and merges paths. Some of its default passes are context passes in the sense above that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO.
+
+## 10. Deferred
+
+- **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet (MODULES §1). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
+- **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own. Whitespace between elements is most of what SVGO saves over svg-model on the fixtures.
+- **Whitespace rules.** Where whitespace text can be removed or added without changing rendering: not inside `<text>` and its children, not under `xml:space="preserve"`, not in mixed content. One set of rules serves a pass that removes whitespace-only text and pretty printing in `stringify` (ARCHITECTURE §5).
+- **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
+
+## 11. Module
+
+Passes on values live in the module of the value: `roundPath` and `minifyPath` in `paths`, next to `parsePath` and `stringifyPath`, and `minifyTransform` in `transforms`. `minifyColor` and `minifyColors` live in `colors`, since rewriting a color where it is written needs the color scanner that `replaceColor` uses. The other document passes and `getPathPrecision` live in the `optimize` folder, which uses `ast`, `attributes`, `paths`, `transforms` and `geometry`, and which nothing else uses (ARCHITECTURE §3).

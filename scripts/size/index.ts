@@ -1,5 +1,5 @@
 // Measures the bundle size of every export of the built package
-// (ARCHITECTURE §7, A28): `bun build --minify` of an entry that re-exports
+// (TOOLING §1, A28): `bun build --minify` of an entry that re-exports
 // one name from `dist/index.js`, and that bundle gzipped at level 6.
 //
 // With `--compare <version>`, also measures that version from npm and prints
@@ -26,7 +26,7 @@ interface Size {
 
 /**
  * Formats a size in bytes as kB of 1000 bytes with one decimal, rounded half
- * up (ARCHITECTURE §7).
+ * up (TOOLING §1).
  *
  * @example
  * ```ts

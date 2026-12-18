@@ -38,7 +38,7 @@ export interface ElementSupport extends Support {
 /**
  * Names the support data is limited to: BCD also has entries that are not
  * elements or attributes, such as `data_attributes` or `svgView`, and
- * support never adds anything to the spec data (ARCHITECTURE §11).
+ * support never adds anything to the spec data (MODULES §1).
  */
 export interface KnownNames {
   elements: Map<string, Set<string>>;

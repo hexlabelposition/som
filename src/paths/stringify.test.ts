@@ -63,7 +63,7 @@ describe("stringifyPath", () => {
   });
 });
 
-// Property-based round trips (ARCHITECTURE §13): any path reads back from
+// Property-based round trips (MODULES §3): any path reads back from
 // stringifyPath unchanged, and any way of writing a path reads as that path.
 
 /** Finite numbers without -0, which is written as 0. */

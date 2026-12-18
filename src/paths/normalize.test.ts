@@ -134,7 +134,7 @@ describe("normalizePath", () => {
   });
 });
 
-// Properties (ARCHITECTURE §13): the result has only normalized commands,
+// Properties (MODULES §3): the result has only normalized commands,
 // normalizing is idempotent and survives a round trip through stringifyPath,
 // and decimal coordinates are summed as integer ones are.
 

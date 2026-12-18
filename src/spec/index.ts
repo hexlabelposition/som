@@ -1,5 +1,5 @@
 // The data in generated/ stays internal: these types and functions are built
-// on it (ARCHITECTURE §11).
+// on it (MODULES §1).
 export { isSvgAttributeName, isSvgElementName } from "./names";
 export {
   getPresentationValue,

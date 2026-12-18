@@ -33,7 +33,7 @@ function input(source: string, documents: string[]): Input {
 }
 
 /**
- * Inputs of different sizes, all from the pinned corpus (ARCHITECTURE §8) so
+ * Inputs of different sizes, all from the pinned corpus (TOOLING §2) so
  * the numbers change only when the code changes.
  */
 export const inputs: Input[] = [

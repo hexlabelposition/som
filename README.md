@@ -239,6 +239,9 @@ svg-model is **not** a JSX parser, a renderer, a visual editor, or a sanitizer. 
 ## Documentation
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md): the decisions behind the design and the rules the code follows
+- [MODULES.md](./MODULES.md): spec data, colors, paths, geometry and transforms
+- [OPTIMIZE.md](./OPTIMIZE.md): the optimization passes, what counts as safe and how precision is chosen
+- [TOOLING.md](./TOOLING.md): tools, CI, releases, bundle sizes and the dependency policy
 
 ## License
 

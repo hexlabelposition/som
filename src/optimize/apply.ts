@@ -146,11 +146,11 @@ function applyIn(
  * the document shorter.
  *
  * The path data is drawn through the matrix with `transformPath`
- * (ARCHITECTURE §15) and written with `minifyPath`. It is kept only when it
+ * (MODULES §5) and written with `minifyPath`. It is kept only when it
  * is shorter than the path data and the transform were, which a
  * translation or a scale usually gives and a rotation, with its long
  * sines, rarely does. A path is left alone, so that the pass is safe in the
- * sense of ARCHITECTURE §16, when anything depends on its coordinates:
+ * sense of OPTIMIZE, when anything depends on its coordinates:
  *
  * - a stroke, which a transform scales, or markers, set on it or inherited;
  * - a fill with `url(…)`, set on it or inherited, since a gradient or

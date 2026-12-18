@@ -15,7 +15,7 @@ updates:
       actions:
         patterns: ["*"]
 
-  # Tooling only: the library has no runtime dependencies (ARCHITECTURE §8).
+  # Tooling only: the library has no runtime dependencies (TOOLING §2).
   - package-ecosystem: bun
     directory: /
     schedule:

@@ -3,7 +3,7 @@ import type { SvgMatrix } from "../transforms";
 
 /**
  * The largest error a rounded path may have, as a share of the larger side
- * of the drawing (ARCHITECTURE §16).
+ * of the drawing (OPTIMIZE).
  */
 const tolerance = 1e-4;
 
@@ -32,13 +32,13 @@ function largestStretch({ a, b, c, d }: SvgMatrix): number {
  * `matrix` maps the coordinates of the element to those of the drawing: the
  * product of the transforms of its ancestors and its own. Rounding to `n`
  * places moves a point by at most half a unit of the last place, and a
- * control point that `S` or `T` reflects by one and a half (ARCHITECTURE
- * §16); through the matrix, that is at most one and a half units times how
+ * control point that `S` or `T` reflects by one and a half (OPTIMIZE);
+ * through the matrix, that is at most one and a half units times how
  * much the matrix stretches a length. So a 24×24 icon drawn at scale 1 gets
  * 3 places, and 4 inside `scale(10)`.
  *
  * The result goes to `roundPath`, so rounding is never implicit
- * (ARCHITECTURE §13).
+ * (MODULES §3).
  *
  * @example
  * ```ts

@@ -15,7 +15,7 @@ Fixtures are test data and are not included in the npm package.
 ### Icon sets
 
 Installed as devDependencies, pinned to exact versions so results change only
-when the code changes (ARCHITECTURE §8), and not checked in:
+when the code changes (TOOLING §2), and not checked in:
 
 | Package                                                      | Icons in                      | License |
 | ------------------------------------------------------------ | ----------------------------- | ------- |
