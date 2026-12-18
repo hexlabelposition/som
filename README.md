@@ -230,11 +230,9 @@ svg-parser has no serializer, and svgson's tree leaves out comments, DOCTYPE and
 
 ## Runtimes
 
-Node.js ≥ 22, Bun ≥ 1.2.23, Chromium, Firefox and WebKit, all tested in CI.
-
-## Non-goals
-
-svg-model is **not** a JSX parser, a renderer, a visual editor, or a sanitizer. Parsed documents keep scripts, event handlers and external references, so a document from an untrusted source must not be injected into a page as is. svg-model works with SVG/XML markup, not JSX.
+- Node.js ≥ 22
+- Bun ≥ 1.2.23
+- Chromium, Firefox and WebKit
 
 ## Documentation
 
