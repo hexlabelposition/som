@@ -47,7 +47,6 @@
     "prepack": "bun run build",
     "typecheck": "tsc -p tsconfig.lib.json && tsc -p tsconfig.test.json && tsc -p tsconfig.scripts.json",
     "lint": "eslint",
-    "lint:fix": "eslint --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check . '!**/*.md'",
     "docs:check": "prettier --check '**/*.md'",
