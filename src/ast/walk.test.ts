@@ -103,6 +103,15 @@ describe("walk", () => {
     expect(visited).toContain("linearGradient");
     expect(visited).not.toContain("path");
   });
+
+  test("accepts a callback declared to return void", () => {
+    const visited: string[] = [];
+    function visit(node: SvgChild): void {
+      visited.push(label(node));
+    }
+    walk(createDocument(), visit);
+    expect(visited).toHaveLength(7);
+  });
 });
 
 describe("find", () => {

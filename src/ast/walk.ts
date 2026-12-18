@@ -33,7 +33,10 @@ export function walk(
     node: SvgChild,
     parent: SvgParent,
     index: number,
-  ) => "skip" | "stop" | undefined,
+    // void, not undefined: a function declared to return void is a valid
+    // callback too.
+    // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+  ) => "skip" | "stop" | void,
 ): void {
   walkChildren(parent, callback);
 }
