@@ -2,9 +2,9 @@ import { describe, expect, test } from "vitest";
 import { svg11Elements, svg11Groups } from "./generated/svg11";
 import { svg2Elements, svg2Groups } from "./generated/svg2";
 
-// Spot checks of the generated value types (MODULES.md#spec-data). `bun run
-// spec:check` proves the data matches its sources; these prove the generator
-// reads them as intended.
+// Spot checks of the generated value types (docs/MODULES.md#spec-data). `bun
+// run spec:check` proves the data matches its sources; these prove the
+// generator reads them as intended.
 
 describe("SVG 1.1 value types", () => {
   test("come from DTD datatypes", () => {

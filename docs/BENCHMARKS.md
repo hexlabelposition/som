@@ -4,7 +4,7 @@ The measured results of svg-model: speed, bundle sizes and what the optimization
 
 ## Speed
 
-From the benchmark suite in [`scripts/benchmarks/`](./scripts/benchmarks/) (`bun run bench`), compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.8.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
+From the benchmark suite in [`scripts/benchmarks/`](../scripts/benchmarks/) (`bun run bench`), compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.8.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
 
 | Input                          | `parse` vs svg-parser | `parse` vs svgson | `stringify` vs svgson |
 | ------------------------------ | --------------------- | ----------------- | --------------------- |

@@ -14,9 +14,10 @@ import {
   type SvgXmlDeclaration,
 } from "../src";
 
-// Round-trip guarantee from ARCHITECTURE.md#parsing-and-serialization (A6): for
-// any document from parse(), parse(stringify(document)) is deeply equal to it,
-// while quote style, entity spelling and whitespace inside tags are normalized.
+// Round-trip guarantee from docs/ARCHITECTURE.md#parsing-and-serialization
+// (A6): for any document from parse(), parse(stringify(document)) is deeply
+// equal to it, while quote style, entity spelling and whitespace inside tags
+// are normalized.
 
 const NAMESPACE = "http://example.com/x";
 
@@ -353,7 +354,7 @@ describe("examples", () => {
     "",
   ].join("\n");
 
-  test("keeps everything listed in ARCHITECTURE.md#parsing-and-serialization", () => {
+  test("keeps everything listed in docs/ARCHITECTURE.md#parsing-and-serialization", () => {
     const parsed = parse(input);
     expect(parse(stringify(parsed))).toEqual(parsed);
     // Only the lexical spelling may change: here it does not.

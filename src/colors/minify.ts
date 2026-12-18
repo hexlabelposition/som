@@ -17,13 +17,13 @@ const newerNames: ReadonlySet<string> = new Set([
  * Returns the shortest spelling of a color that draws the same and that SVG
  * 1.1 renderers read too, or `undefined` when there is none to choose.
  *
- * An opaque color is written as the shorter of its hex form and a named
- * color with the same value: `#f00` for `rgb(255, 0, 0)`, `red` for
- * `#ff0000`, `tan` for `#d2b48c`. Channels are rounded to integers as CSS
- * renders them (MODULES.md#colors), so `rgb(127.5, 0, 0)` is `maroon`. Names
- * that only CSS Color 3 and 4 define, `transparent` and `rebeccapurple`, are
- * not written. A color with an alpha other than 1 and `currentColor` have
- * no spelling here, since `#rgba` and `#rrggbbaa` are CSS Color 4 too.
+ * An opaque color is written as the shorter of its hex form and a named color
+ * with the same value: `#f00` for `rgb(255, 0, 0)`, `red` for `#ff0000`, `tan`
+ * for `#d2b48c`. Channels are rounded to integers as CSS renders them
+ * (docs/MODULES.md#colors), so `rgb(127.5, 0, 0)` is `maroon`. Names that only
+ * CSS Color 3 and 4 define, `transparent` and `rebeccapurple`, are not written.
+ * A color with an alpha other than 1 and `currentColor` have no spelling here,
+ * since `#rgba` and `#rrggbbaa` are CSS Color 4 too.
  *
  * @example
  * ```ts
@@ -67,12 +67,12 @@ const colorText = (value: string, url: string | undefined): string =>
  * included, in its shortest spelling, where `minifyColor` gives one that is
  * shorter than the color as written.
  *
- * Colors are rewritten where `extractColors` finds them (MODULES.md#colors):
- * presentation attributes, `style` attributes and the declarations of
- * `<style>` elements, and the fallback color after `url(…)`. Only the color
- * changes; `!important`, other declarations, comments and spacing stay as
- * they are. Every color draws as it did, so the pass is safe in the sense of
- * OPTIMIZE.md.
+ * Colors are rewritten where `extractColors` finds them
+ * (docs/MODULES.md#colors): presentation attributes, `style` attributes and the
+ * declarations of `<style>` elements, and the fallback color after `url(…)`.
+ * Only the color changes; `!important`, other declarations, comments and
+ * spacing stay as they are. Every color draws as it did, so the pass is safe in
+ * the sense of docs/OPTIMIZE.md.
  *
  * @example
  * ```ts

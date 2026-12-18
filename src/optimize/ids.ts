@@ -114,7 +114,7 @@ function linksStyleSheet(parent: SvgParent): boolean {
  *
  * The picture stays the same, but a page that styles or scripts the file
  * by id, or links to `file.svg#id`, no longer finds it: the pass is a
- * context pass in the sense of OPTIMIZE.md. Pass the document, since
+ * context pass in the sense of docs/OPTIMIZE.md. Pass the document, since
  * references from outside an element passed in are not seen.
  *
  * @example

@@ -218,7 +218,7 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 
 ## Performance
 
-`parse` runs 3–4 times as fast as svg-parser and 7–13 times as fast as svgson. Speed, bundle sizes and what the optimization passes save are in [BENCHMARKS.md](./BENCHMARKS.md).
+`parse` runs 3–4 times as fast as svg-parser and 7–13 times as fast as svgson. Speed, bundle sizes and what the optimization passes save are in [BENCHMARKS.md](./docs/BENCHMARKS.md).
 
 ## Runtimes
 
@@ -228,11 +228,11 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 
 ## Documentation
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md): the decisions behind the design and the rules the code follows
-- [MODULES.md](./MODULES.md): spec data, colors, paths, geometry and transforms
-- [BENCHMARKS.md](./BENCHMARKS.md): speed, bundle sizes and optimization results, compared with svgson, svg-parser and SVGO
-- [OPTIMIZE.md](./OPTIMIZE.md): the optimization passes, what counts as safe and how precision is chosen
-- [TOOLING.md](./TOOLING.md): tools, CI, releases, bundle sizes and the dependency policy
+- [ARCHITECTURE.md](./docs/ARCHITECTURE.md): the decisions behind the design and the rules the code follows
+- [MODULES.md](./docs/MODULES.md): spec data, colors, paths, geometry and transforms
+- [BENCHMARKS.md](./docs/BENCHMARKS.md): speed, bundle sizes and optimization results, compared with svgson, svg-parser and SVGO
+- [OPTIMIZE.md](./docs/OPTIMIZE.md): the optimization passes, what counts as safe and how precision is chosen
+- [TOOLING.md](./docs/TOOLING.md): tools, CI, releases, bundle sizes and the dependency policy
 
 ## License
 

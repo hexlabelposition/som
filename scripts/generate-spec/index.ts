@@ -1,6 +1,6 @@
-// Builds `src/spec/generated/` from the pinned sources (MODULES.md#spec-data).
-// With `--check`, compares the result with the committed files instead and
-// fails if they differ.
+// Builds `src/spec/generated/` from the pinned sources
+// (docs/MODULES.md#spec-data). With `--check`, compares the result with the
+// committed files instead and fails if they differ.
 
 import bcd from "@mdn/browser-compat-data";
 import { createHash } from "node:crypto";

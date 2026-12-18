@@ -45,29 +45,30 @@ import {
   type SvgPathSegment,
 } from "../src";
 
-// Corpus check from TOOLING.md#tools: every fixture and every icon parses,
+// Corpus check from docs/TOOLING.md#tools: every fixture and every icon parses,
 // round-trips (A6) and produces stable output, that is, stringify() of the
 // re-parsed output gives the same string again. The colors check
-// (MODULES.md#colors) runs on the same files: every color extractColors
+// (docs/MODULES.md#colors) runs on the same files: every color extractColors
 // reports, replaceColor changes in the place it reports it. So does the paths
-// check (MODULES.md#paths): every `d` attribute parses, reads back from
+// check (docs/MODULES.md#paths): every `d` attribute parses, reads back from
 // stringifyPath unchanged, and is written the same way again, and its
-// normalized form reads back unchanged too. Its bounds (MODULES.md#geometry)
-// are finite and contain the end point of every segment, and its length lies
-// between the polyline through the end points and the control polygons. Drawn
-// through a matrix that rotates, skews and scales (MODULES.md#transforms), it
-// has finite numbers and the mapped end points, the bounds check holds for it,
-// and the inverse matrix gives the end points back. Its minified form
-// (OPTIMIZE.md) reads back as the same path, and so does the minified form of
-// the path rounded to 2 places as that rounded path. Every transform list
-// parses, reads back from stringifyTransform unchanged and has a finite matrix.
-// The optimization passes (OPTIMIZE.md) give a document that is no longer,
-// round-trips, has no comments but `<!--! … -->` ones, and whose elements have
-// the same paths, transform matrices and colors. Rounding every path with
-// roundPaths gives a document that round-trips, and in a document without
-// transforms, moves no point of a path by more than 10⁻⁴ of the larger side of
-// the viewBox. The context passes give a document that round-trips, in which
-// every `href` and `url(#…)` that found an element still finds it.
+// normalized form reads back unchanged too. Its bounds
+// (docs/MODULES.md#geometry) are finite and contain the end point of every
+// segment, and its length lies between the polyline through the end points and
+// the control polygons. Drawn through a matrix that rotates, skews and scales
+// (docs/MODULES.md#transforms), it has finite numbers and the mapped end
+// points, the bounds check holds for it, and the inverse matrix gives the end
+// points back. Its minified form (docs/OPTIMIZE.md) reads back as the same
+// path, and so does the minified form of the path rounded to 2 places as that
+// rounded path. Every transform list parses, reads back from stringifyTransform
+// unchanged and has a finite matrix. The optimization passes (docs/OPTIMIZE.md)
+// give a document that is no longer, round-trips, has no comments but `<!--! …
+// -->` ones, and whose elements have the same paths, transform matrices and
+// colors. Rounding every path with roundPaths gives a document that
+// round-trips, and in a document without transforms, moves no point of a path
+// by more than 10⁻⁴ of the larger side of the viewBox. The context passes give
+// a document that round-trips, in which every `href` and `url(#…)` that found
+// an element still finds it.
 
 const fixtures = fileURLToPath(new URL("fixtures/", import.meta.url));
 const modules = fileURLToPath(new URL("../node_modules/", import.meta.url));

@@ -1,6 +1,6 @@
 // Measures the bundle size of every export of the built package
-// (TOOLING.md#tools, A28): `bun build --minify` of an entry that re-exports
-// one name from `dist/index.js`, and that bundle gzipped at level 6.
+// (docs/TOOLING.md#tools, A28): `bun build --minify` of an entry that
+// re-exports one name from `dist/index.js`, and that bundle gzipped at level 6.
 //
 // With `--compare <version>`, also measures that version from npm and prints
 // the change for each export, so release notes can give the sizes of new
@@ -26,7 +26,7 @@ interface Size {
 
 /**
  * Formats a size in bytes as kB of 1000 bytes with one decimal, rounded half
- * up (TOOLING.md#tools).
+ * up (docs/TOOLING.md#tools).
  *
  * @example
  * ```ts

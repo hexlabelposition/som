@@ -192,12 +192,13 @@ svg-model/
 │   ├── benchmarks/         # vitest bench suites for parse and stringify vs svgson and svg-parser
 │   └── generate-spec/      # builds src/spec/generated from spec sources
 ├── .github/                # CI, docs, release workflows; Dependabot
-├── README.md
-├── ARCHITECTURE.md         # decisions, data model, module structure, API, parsing
-├── MODULES.md              # spec data, colors, paths, geometry, transforms
-├── BENCHMARKS.md           # speed, bundle sizes, optimization results
-├── OPTIMIZE.md             # optimization passes
-└── TOOLING.md              # tools, CI, releases, bundle sizes, dependencies
+├── docs/                   # documentation other than the README
+│   ├── ARCHITECTURE.md     # decisions, data model, module structure, API, parsing
+│   ├── MODULES.md          # spec data, colors, paths, geometry, transforms
+│   ├── OPTIMIZE.md         # optimization passes
+│   ├── BENCHMARKS.md       # speed, bundle sizes, optimization results
+│   └── TOOLING.md          # tools, CI, releases, bundle sizes, dependencies
+└── README.md
 ```
 
 ### Boundary rules

@@ -30,7 +30,7 @@ const versionsOf = (version: SvgVersion | undefined): VersionData[] =>
 
 /**
  * Checks whether an element name is defined in SVG version `version`, or in
- * any version when it is left out (MODULES.md#spec-data).
+ * any version when it is left out (docs/MODULES.md#spec-data).
  *
  * Names are compared as the specs write them: case-sensitive and without a
  * namespace prefix, so `svg:rect` and `lineargradient` are not element names.
@@ -55,10 +55,10 @@ export function isSvgElementName<V extends SvgVersion = SvgVersion>(
 }
 
 /**
- * Checks whether an element allows an attribute in SVG version `version`, or
- * in any version when it is left out (MODULES.md#spec-data). Group attributes,
- * such as `id`, `class` and the presentation attributes, count for every
- * element in the group.
+ * Checks whether an element allows an attribute in SVG version `version`, or in
+ * any version when it is left out (docs/MODULES.md#spec-data). Group
+ * attributes, such as `id`, `class` and the presentation attributes, count for
+ * every element in the group.
  *
  * Only attributes the specs list are valid: `data-*` attributes and
  * attributes in other namespaces, such as `inkscape:label`, are not. Names

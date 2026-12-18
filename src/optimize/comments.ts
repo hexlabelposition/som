@@ -13,7 +13,7 @@ const keeps = (node: SvgChild): boolean =>
  * Comments that start with `!`, such as `<!--! license -->`, are kept, as
  * JavaScript and CSS minifiers keep them. Texts that a removed comment stood
  * between are joined into one, as `parse` would read the output. Comments
- * draw nothing, so the pass is safe in the sense of OPTIMIZE.md; text
+ * draw nothing, so the pass is safe in the sense of docs/OPTIMIZE.md; text
  * in `<style>` and `<script>` reads the same, since an XML comment is not
  * part of it.
  *

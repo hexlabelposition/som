@@ -3,8 +3,8 @@ import { colorProperties } from "../src/colors/scan";
 import { svg11Groups } from "../src/spec/generated/svg11";
 import { svg2Groups } from "../src/spec/generated/svg2";
 
-// The colors module lists its properties by hand, so it pulls no spec data
-// into a bundle (MODULES.md#colors). They must be the presentation attributes
+// The colors module lists its properties by hand, so it pulls no spec data into
+// a bundle (docs/MODULES.md#colors). They must be the presentation attributes
 // with the `color` or `paint` value type in SVG 1.1 and SVG 2.
 
 test("the color properties match the spec data", () => {
