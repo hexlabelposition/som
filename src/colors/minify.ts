@@ -1,5 +1,5 @@
 import type { SvgParent } from "../ast";
-import { formatColor, type SvgColor } from "./color";
+import { stringifyColor, type SvgColor } from "./color";
 import { namedColors } from "./named";
 import { normalizeColor } from "./normalize";
 import { scanColors } from "./scan";
@@ -40,7 +40,7 @@ export function minifyColor(color: SvgColor): string | undefined {
   if (normalized.type === "currentColor" || normalized.alpha !== 1) {
     return undefined;
   }
-  let shortest = formatColor(normalized);
+  let shortest = stringifyColor(normalized);
   const { red, green, blue } = normalized;
   const digits = [red, green, blue]
     .map((byte) => byte.toString(16).padStart(2, "0"))

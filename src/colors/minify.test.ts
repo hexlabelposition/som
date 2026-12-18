@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { SvgElement, SvgNode } from "../ast";
-import { formatColor, parseColor, type SvgColor } from "./color";
+import { parseColor, stringifyColor, type SvgColor } from "./color";
 import { minifyColor, minifyColors } from "./minify";
 import { normalizeColor } from "./normalize";
 
@@ -63,11 +63,11 @@ describe("minifyColor", () => {
     fc.assert(
       fc.property(byte, byte, byte, (red, green, blue) => {
         const color: SvgColor = { type: "hex", red, green, blue, alpha: 1 };
-        const hex = formatColor(color);
+        const hex = stringifyColor(color);
         const minified = minifyColor(color) ?? "";
         expect(minified.length).toBeLessThanOrEqual(hex.length);
         const parsed = parseColor(minified);
-        expect(parsed && formatColor(normalizeColor(parsed))).toBe(hex);
+        expect(parsed && stringifyColor(normalizeColor(parsed))).toBe(hex);
       }),
     );
   });

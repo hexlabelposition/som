@@ -387,17 +387,17 @@ function formatHex({ red, green, blue, alpha }: SvgHexColor): string {
  *
  * @example
  * ```ts
- * formatColor({ type: "hex", red: 255, green: 0, blue: 0, alpha: 1 }); // "#f00"
- * formatColor({ type: "rgb", red: 255, green: 0, blue: 0, alpha: 0.5 }); // "rgba(255, 0, 0, 0.5)"
- * formatColor({ type: "hsl", hue: 120, saturation: 100, lightness: 25, alpha: 1 }); // "hsl(120, 100%, 25%)"
- * formatColor(parseColor("RED")!); // "red"
+ * stringifyColor({ type: "hex", red: 255, green: 0, blue: 0, alpha: 1 }); // "#f00"
+ * stringifyColor({ type: "rgb", red: 255, green: 0, blue: 0, alpha: 0.5 }); // "rgba(255, 0, 0, 0.5)"
+ * stringifyColor({ type: "hsl", hue: 120, saturation: 100, lightness: 25, alpha: 1 }); // "hsl(120, 100%, 25%)"
+ * stringifyColor(parseColor("RED")!); // "red"
  * ```
  *
  * @throws {TypeError} If a value is not finite, a hex channel is not an
  *   integer from 0 to 255, a hex alpha is not from 0 to 1, or a name is not a
  *   named color.
  */
-export function formatColor(color: SvgColor): string {
+export function stringifyColor(color: SvgColor): string {
   switch (color.type) {
     case "hex":
       return formatHex(color);

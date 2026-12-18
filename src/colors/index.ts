@@ -1,6 +1,6 @@
 export {
-  formatColor,
   parseColor,
+  stringifyColor,
   type SvgColor,
   type SvgCurrentColor,
   type SvgHexColor,

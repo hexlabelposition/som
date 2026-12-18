@@ -94,7 +94,7 @@ Colors are found and replaced where they are written: in attributes, `style` att
 ```ts
 import {
   extractColors,
-  formatColor,
+  stringifyColor,
   normalizeColor,
   parse,
   replaceColor,
@@ -108,7 +108,7 @@ extractColors(icon).map((use) => use.value); // ["#F00", "red", "rgb(0 0 255)"]
 
 // Distinct colors, in one form:
 const colors = extractColors(icon).flatMap(({ color }) =>
-  color ? [formatColor(normalizeColor(color))] : [],
+  color ? [stringifyColor(normalizeColor(color))] : [],
 );
 new Set(colors); // Set { "#f00", "#00f" }
 

@@ -1,4 +1,4 @@
-import type { XmlDeclaration } from "../ast";
+import type { SvgXmlDeclaration } from "../ast";
 import { isXmlWhitespace } from "../shared";
 import type { Scanner } from "./scanner";
 
@@ -16,7 +16,7 @@ export function isDeclarationStart(scanner: Scanner): boolean {
 /**
  * Reads `<?xml version="…" encoding="…" standalone="…"?>`.
  */
-export function readDeclaration(scanner: Scanner): XmlDeclaration {
+export function readDeclaration(scanner: Scanner): SvgXmlDeclaration {
   scanner.pos += 5;
   scanner.requireWhitespace();
 
@@ -24,7 +24,7 @@ export function readDeclaration(scanner: Scanner): XmlDeclaration {
   if (!/^1\.[0-9]+$/.test(version)) {
     scanner.fail("MALFORMED_XML", `Unsupported XML version '${version}'`);
   }
-  const declaration: XmlDeclaration = { version };
+  const declaration: SvgXmlDeclaration = { version };
 
   let whitespace = scanner.skipWhitespace();
   if (whitespace && scanner.startsWith("encoding")) {

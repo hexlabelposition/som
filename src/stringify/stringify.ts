@@ -1,4 +1,9 @@
-import type { SvgChild, SvgDocument, SvgElement, XmlDeclaration } from "../ast";
+import type {
+  SvgChild,
+  SvgDocument,
+  SvgElement,
+  SvgXmlDeclaration,
+} from "../ast";
 import { isXmlWhitespace, scanName } from "../shared";
 import { checkRaw, escapeAttribute, escapeText } from "./escape";
 
@@ -60,7 +65,7 @@ function writeDocument(document: SvgDocument): string {
   return output;
 }
 
-function writeDeclaration(declaration: XmlDeclaration): string {
+function writeDeclaration(declaration: SvgXmlDeclaration): string {
   const { version, encoding } = declaration;
   // Typed as a string, since hand-built trees can hold any value.
   const standalone: string | undefined = declaration.standalone;

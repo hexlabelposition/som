@@ -30,7 +30,7 @@ export interface SvgDocument {
    * It is a field rather than a node, because it can only appear first.
    * Delete it to leave it out of the output.
    */
-  declaration?: XmlDeclaration;
+  declaration?: SvgXmlDeclaration;
   /**
    * The top-level nodes in source order.
    *
@@ -241,14 +241,14 @@ export type SvgChild = SvgNode | SvgDocumentChild;
  * @example
  * ```ts
  * // <?xml version="1.0" encoding="UTF-8" standalone="no"?>
- * const declaration: XmlDeclaration = {
+ * const declaration: SvgXmlDeclaration = {
  *   version: "1.0",
  *   encoding: "UTF-8",
  *   standalone: "no",
  * };
  * ```
  */
-export interface XmlDeclaration {
+export interface SvgXmlDeclaration {
   /**
    * The XML version, usually `"1.0"`.
    */

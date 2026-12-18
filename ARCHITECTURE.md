@@ -43,7 +43,7 @@ The AST is the public contract of the whole library: every module reads and writ
 ```ts
 interface SvgDocument {
   type: "document";
-  declaration?: XmlDeclaration; // <?xml version encoding standalone?>
+  declaration?: SvgXmlDeclaration; // <?xml version encoding standalone?>
   children: SvgDocumentChild[]; // exactly one SvgElement among them
 }
 
@@ -81,7 +81,7 @@ type SvgNode = SvgElement | SvgText | SvgCData | SvgComment | SvgInstruction;
 type SvgDocumentChild =
   SvgElement | SvgText | SvgComment | SvgInstruction | SvgDoctype;
 
-interface XmlDeclaration {
+interface SvgXmlDeclaration {
   version: string;
   encoding?: string;
   standalone?: "yes" | "no";
@@ -134,7 +134,7 @@ svg-model/
 │   │   ├── generated/      # output of scripts/generate-spec, committed
 │   │   └── index.ts
 │   ├── colors/             # color values (§12)
-│   │   ├── color.ts        #   parseColor, formatColor, color types
+│   │   ├── color.ts        #   parseColor, stringifyColor, color types
 │   │   ├── named.ts        #   named color table
 │   │   ├── normalize.ts    #   normalizeColor
 │   │   ├── extract.ts      #   extractColors
@@ -520,7 +520,7 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 
 ### Color values
 
-`parseColor(text)` reads one color and `formatColor(color)` writes it (B39). Both work on strings (§3, rule 3).
+`parseColor(text)` reads one color and `stringifyColor(color)` writes it (B39). Both work on strings (§3, rule 3).
 
 | Notation       | Examples                                                         | `SvgColor`                                           |
 | -------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
@@ -530,22 +530,22 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 | Named          | `red`, `RebeccaPurple`, `transparent`                            | `{ type: "named", name }`                            |
 | `currentColor` | `currentColor`, `currentcolor`                                   | `{ type: "currentColor" }`                           |
 
-- **The notation is kept.** A color is parsed into the notation it is written in, so `formatColor` writes `#f00` back as hex and `red` as `red`. Converting between notations and comparing colors, so that `#f00` matches `red`, is a separate step, `normalizeColor`.
+- **The notation is kept.** A color is parsed into the notation it is written in, so `stringifyColor` writes `#f00` back as hex and `red` as `red`. Converting between notations and comparing colors, so that `#f00` matches `red`, is a separate step, `normalizeColor`.
 - **Values are converted only to one scale per field, not clamped.** `rgb()` channels are on the 0-255 scale (`50%` is `127.5`), hues in degrees (`0.5turn` is `180`), saturation and lightness in percent, alpha from 0 to 1 (`50%` is `0.5`, the hex `80` is `128 / 255`). Values outside the range, such as `rgb(300, 0, 0)`, are kept: CSS clamps them only when it renders the color.
 - **Grammar.** The sRGB notations of CSS Color 4: the comma-separated syntax, where `rgb()` takes three numbers or three percentages, not a mix, and `hsl()` takes percentages; and the space-separated syntax with an optional `/` alpha, where numbers and percentages mix. `rgba()` and `hsla()` are the same functions. Numbers follow CSS `<number>` (§6). Keywords and function names are ASCII case-insensitive; SVG whitespace around the color is ignored.
 - **Not read:** other color functions (`hwb()`, `lab()`, `oklch()`, `color()`, `color-mix()`), system colors such as `Canvas`, `none` channels, `calc()` and SVG 1.1 `icc-color(…)`. They return `undefined`, so B41 leaves them as they are. They can be added later without an API change.
-- **Writing.** Hex is lowercase and as short as possible (`#f00`, alpha digits only when the alpha is not `1`), with the alpha rounded to one of its 256 steps. `rgb()` and `hsl()` use the comma-separated syntax, which SVG 1.1 renderers read too, as `rgba()` and `hsla()` when the alpha is not `1`. `formatColor` throws a `TypeError` for a value that would not read back: a non-finite number, a hex channel that is not an integer from 0 to 255, a hex alpha outside 0-1, or an unknown name.
+- **Writing.** Hex is lowercase and as short as possible (`#f00`, alpha digits only when the alpha is not `1`), with the alpha rounded to one of its 256 steps. `rgb()` and `hsl()` use the comma-separated syntax, which SVG 1.1 renderers read too, as `rgba()` and `hsla()` when the alpha is not `1`. `stringifyColor` throws a `TypeError` for a value that would not read back: a non-finite number, a hex channel that is not an integer from 0 to 255, a hex alpha outside 0-1, or an unknown name.
 - **Named colors** are a literal table in `named.ts` from name to hex digits (`transparent` is `00000000`). A test checks the names against `@webref/css` `<named-color>`, and a browser test checks the values against what a canvas makes of each name in Chromium, Firefox and WebKit.
 
 ### Normalization
 
-`normalizeColor(color)` converts a color to one form, so that colors which look the same compare equal (B40): a hex color with integer channels from 0 to 255 and an alpha rounded to one of 256 steps, or `currentColor`. `formatColor` then writes it as a string, so `formatColor(normalizeColor(parseColor(text)))` is `#f00` for `red`, `#FF0000`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` alike.
+`normalizeColor(color)` converts a color to one form, so that colors which look the same compare equal (B40): a hex color with integer channels from 0 to 255 and an alpha rounded to one of 256 steps, or `currentColor`. `stringifyColor` then writes it as a string, so `stringifyColor(normalizeColor(parseColor(text)))` is `#f00` for `red`, `#FF0000`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` alike.
 
 - **sRGB only.** Every notation `parseColor` reads is sRGB, so the result loses nothing a browser keeps: browsers store these colors with 8-bit channels too, and serialize `rgb(127.5, 0, 0)` as `rgb(128, 0, 0)`.
 - **As CSS renders it.** Named colors take their CSS value, `hsl()` is converted with the algorithm in CSS Color 4, the hue wraps around, and values outside the range are clamped: `rgb(300, 0, 0)` is `#f00`, `hsl(0, 200%, 150%)` is `#fff`. A browser test compares the `hsl()` conversion with the browsers, allowing one step where engines round half-way channels differently.
 - **`currentColor` stays.** Its value is the inherited `color` property, which the color alone does not tell (see "What is not resolved"). It equals only itself.
-- **Idempotent.** A normalized color normalizes to itself and reads back from `formatColor` unchanged. `normalizeColor` returns a new object and throws a `TypeError` for a value that is not finite or an unknown name, as `formatColor` does.
-- **Bundle size** (§7): `parseColor` alone is about 6.0 kB minified, 2.7 kB gzipped, `normalizeColor` about 4.1 kB and 2.0 kB; most of it is the named color table, which `formatColor` also uses to check names. A bundle of `parse` alone does not change.
+- **Idempotent.** A normalized color normalizes to itself and reads back from `stringifyColor` unchanged. `normalizeColor` returns a new object and throws a `TypeError` for a value that is not finite or an unknown name, as `stringifyColor` does.
+- **Bundle size** (§7): `parseColor` alone is about 6.0 kB minified, 2.7 kB gzipped, `normalizeColor` about 4.1 kB and 2.0 kB; most of it is the named color table, which `stringifyColor` also uses to check names. A bundle of `parse` alone does not change.
 
 ### Where colors are read
 
@@ -590,9 +590,9 @@ extractColors(document);
 replaceColor(document, "red", "#00f"); // 2
 ```
 
-- **Uses, not distinct colors.** `extractColors` returns one `SvgColorUse` per place, in document order: `element`, `property`, `source` (`"attribute"`, `"style"` or `"stylesheet"`), `value` as written without `!important`, and `color` and `url` when the value has them. Distinct colors are `normalizeColor` and `formatColor` over the result; a helper for that would only wrap one line.
+- **Uses, not distinct colors.** `extractColors` returns one `SvgColorUse` per place, in document order: `element`, `property`, `source` (`"attribute"`, `"style"` or `"stylesheet"`), `value` as written without `!important`, and `color` and `url` when the value has them. Distinct colors are `normalizeColor` and `stringifyColor` over the result; a helper for that would only wrap one line.
 - **Paints without a color are reported.** `none`, `context-fill`, `context-stroke` and `url(…)` without a fallback color are uses without `color`, so the result also tells which shapes are unpainted or use a paint server. `color`, `stop-color`, `flood-color` and `lighting-color` take a color only, so `none` there is skipped as invalid.
-- **Matching is by normalized color.** `replaceColor` compares `formatColor(normalizeColor(…))`, so `#f00`, `red`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` match each other, but not `#f008`, which has another alpha. `from` and `to` are `SvgColor` values or strings; a string that does not parse as a color throws a `TypeError`, so `none` or a value with `;` can never be written. A string `to` is written as given, trimmed, an `SvgColor` with `formatColor`.
+- **Matching is by normalized color.** `replaceColor` compares `stringifyColor(normalizeColor(…))`, so `#f00`, `red`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` match each other, but not `#f008`, which has another alpha. `from` and `to` are `SvgColor` values or strings; a string that does not parse as a color throws a `TypeError`, so `none` or a value with `;` can never be written. A string `to` is written as given, trimmed, an `SvgColor` with `stringifyColor`.
 - **Only the color is rewritten.** In an attribute, the whitespace around it stays; in a declaration, `!important`, other declarations, comments and spacing stay; after `url(…)`, only the fallback changes. A declaration value with a comment inside, such as `fill: red /* x */`, is not a color and is left alone.
 - **The count is returned.** `replaceColor` returns how many colors it replaced, which the caller cannot see otherwise (A17).
 - **`<style>` elements** are recognized by the unprefixed name `style`, as `getPresentationValue` ignores prefixed elements; color attributes are read on any element (A21). The text is split into rules by `scanStylesheet` in `shared`: at-rules that hold rules (`@media`, `@supports`, `@container`, `@layer`, `@scope`, `@starting-style`, `@document`, `@keyframes`, with or without a vendor prefix) are read recursively, the block of any other at-rule is read as declarations, and nested CSS rules inside a declaration block are skipped. Each text and CDATA child is read on its own, so a rule split by an XML comment is not read.
@@ -634,7 +634,7 @@ parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
 ### Numbers
 
 - **Read exactly.** Each number is parsed into the JavaScript number nearest to the text, as `Number()` does, and nothing is rounded: `0.1` is read as the double nearest 0.1. Browsers keep path coordinates as 32-bit floats, so a double keeps more than any renderer uses.
-- **Written in the shortest form that reads back.** `stringifyPath` writes each number as ECMAScript `Number.prototype.toString` does: the shortest decimal that parses to the same double, such as `0.1`, `-3.5`, `1e-7` or `1e+21`. The exponent forms are valid in the SVG 1.1 and SVG 2 path grammars. `-0` is written as `0`, and `NaN` or an infinity throws a `TypeError`, as in `formatColor` (§12). So writing never changes a value, and a path that is read and written again has exactly the numbers it had. Of about 1.55 million numbers in the `d` attributes of the icon corpus, every one is written back with the same value; only the spelling of 3 numbers changes, from `10e-4` to `0.001` and similar.
+- **Written in the shortest form that reads back.** `stringifyPath` writes each number as ECMAScript `Number.prototype.toString` does: the shortest decimal that parses to the same double, such as `0.1`, `-3.5`, `1e-7` or `1e+21`. The exponent forms are valid in the SVG 1.1 and SVG 2 path grammars. `-0` is written as `0`, and `NaN` or an infinity throws a `TypeError`, as in `stringifyColor` (§12). So writing never changes a value, and a path that is read and written again has exactly the numbers it had. Of about 1.55 million numbers in the `d` attributes of the icon corpus, every one is written back with the same value; only the spelling of 3 numbers changes, from `10e-4` to `0.001` and similar.
 - **No implicit rounding.** Rounding loses data, and how much is acceptable depends on the use: 2-3 decimal places are enough for a 24×24 icon, not for a map. A precision is therefore never applied by default. Rounding is an explicit step, done with optimization (B49) or as an option of `stringifyPath` when one is needed (A15, B50).
 - **Exact sums.** Converting a relative command to an absolute one adds coordinates, and reflecting a control point for a shorthand command computes `2 × current − control`. In doubles this shows binary noise, such as `0.1 + 0.2 = 0.30000000000000004`, for about one sum in five of random decimals. Normalization removes the noise without rounding away data: a result is rounded to the larger number of decimal places of its operands, counted from their shortest form, which is exactly the decimal result. `M0.1 0 l0.2 0` becomes `M0.1 0 L0.3 0`. Doubling does not add decimal places. The tests check the sums against integer arithmetic.
 

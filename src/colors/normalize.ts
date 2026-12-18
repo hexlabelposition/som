@@ -61,14 +61,14 @@ function checkFinite(values: number[]): void {
  * `rgb(127.5, 0, 0)` is `#800000`. `currentColor` stays as it is: its value
  * is the inherited `color`, which the color alone does not tell.
  *
- * Write the result with `formatColor` to compare colors as strings or to get
+ * Write the result with `stringifyColor` to compare colors as strings or to get
  * the shortest form.
  *
  * @example
  * ```ts
  * normalizeColor(parseColor("red")!); // { type: "hex", red: 255, green: 0, blue: 0, alpha: 1 }
- * formatColor(normalizeColor(parseColor("hsl(120, 100%, 25%)")!)); // "#008000"
- * formatColor(normalizeColor(parseColor("rgba(255, 0, 0, 0)")!)); // "#f000"
+ * stringifyColor(normalizeColor(parseColor("hsl(120, 100%, 25%)")!)); // "#008000"
+ * stringifyColor(normalizeColor(parseColor("rgba(255, 0, 0, 0)")!)); // "#f000"
  * ```
  *
  * @throws {TypeError} If a value is not finite.

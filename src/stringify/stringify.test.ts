@@ -4,7 +4,7 @@ import type {
   SvgDocument,
   SvgElement,
   SvgNode,
-  XmlDeclaration,
+  SvgXmlDeclaration,
 } from "../ast";
 import { stringify } from "./stringify";
 
@@ -103,7 +103,7 @@ describe("documents", () => {
     expect(() =>
       stringify({
         type: "document",
-        declaration: declaration as unknown as XmlDeclaration,
+        declaration: declaration as unknown as SvgXmlDeclaration,
         children: [element("svg")],
       }),
     ).toThrow(TypeError);

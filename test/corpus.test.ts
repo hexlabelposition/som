@@ -6,7 +6,7 @@ import {
   clone,
   extractColors,
   findAll,
-  formatColor,
+  stringifyColor,
   getPathBounds,
   getPathLength,
   getTransformMatrix,
@@ -117,7 +117,7 @@ function check(input: string): string | undefined {
 
 /** The normalized form of a color, as a string. */
 const colorKey = (color: SvgColor): string =>
-  formatColor(normalizeColor(color));
+  stringifyColor(normalizeColor(color));
 
 /** Where a color is written, without its value. */
 const place = (use: SvgColorUse): string =>

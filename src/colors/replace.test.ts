@@ -100,7 +100,7 @@ describe("replaceColor", () => {
     expect(() => replaceColor(element("path"), from, to)).toThrow(TypeError);
   });
 
-  test("throws for an SvgColor formatColor cannot write", () => {
+  test("throws for an SvgColor stringifyColor cannot write", () => {
     expect(() =>
       replaceColor(element("path"), "red", {
         type: "hex",

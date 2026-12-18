@@ -1,5 +1,5 @@
 import type { SvgParent } from "../ast";
-import { formatColor, parseColor, type SvgColor } from "./color";
+import { parseColor, stringifyColor, type SvgColor } from "./color";
 import { normalizeColor } from "./normalize";
 import { scanColors } from "./scan";
 
@@ -8,7 +8,7 @@ import { scanColors } from "./scan";
  * look the same compare equal.
  */
 const colorKey = (color: SvgColor): string =>
-  formatColor(normalizeColor(color));
+  stringifyColor(normalizeColor(color));
 
 /**
  * Parses a color given as a string, or throws if it is not one.
@@ -43,7 +43,7 @@ function formatGiven(color: string): string {
  * is the fallback of, other declarations, comments and spacing stay as they
  * are. `none` and `url(…)` without a fallback color are never replaced.
  *
- * The new color is written as given, trimmed, or with `formatColor` if it is
+ * The new color is written as given, trimmed, or with `stringifyColor` if it is
  * an `SvgColor`. A rule in a `<style>` element is changed in place, so every
  * element it applies to is recolored, and so is every shape that uses a
  * gradient whose stop colors are replaced.
@@ -56,7 +56,7 @@ function formatGiven(color: string): string {
  * ```
  *
  * @throws {TypeError} If `from` or `to` is a string that is not a color, or
- *   an `SvgColor` with a value `formatColor` cannot write.
+ *   an `SvgColor` with a value `stringifyColor` cannot write.
  */
 export function replaceColor(
   parent: SvgParent,
@@ -65,7 +65,7 @@ export function replaceColor(
 ): number {
   const key = colorKey(toColor(from));
   const replacement =
-    typeof to === "string" ? formatGiven(to) : formatColor(to);
+    typeof to === "string" ? formatGiven(to) : stringifyColor(to);
 
   let count = 0;
   scanColors(parent, (use) => {

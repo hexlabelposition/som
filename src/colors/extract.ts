@@ -32,7 +32,7 @@ import { scanColors, type SvgColorUse } from "./scan";
  *
  * const distinct = new Set(
  *   extractColors(document).flatMap(({ color }) =>
- *     color === undefined ? [] : [formatColor(normalizeColor(color))],
+ *     color === undefined ? [] : [stringifyColor(normalizeColor(color))],
  *   ),
  * ); // Set { "#f00" }
  * ```

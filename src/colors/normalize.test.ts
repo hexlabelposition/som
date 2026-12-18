@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { formatColor, parseColor, type SvgColor } from "./color";
+import { parseColor, stringifyColor, type SvgColor } from "./color";
 import { namedColors, type SvgColorName } from "./named";
 import { normalizeColor } from "./normalize";
 
@@ -13,7 +13,7 @@ function colorOf(text: string): SvgColor {
 
 /** Parses, normalizes and formats a color. */
 const normalize = (text: string): string =>
-  formatColor(normalizeColor(colorOf(text)));
+  stringifyColor(normalizeColor(colorOf(text)));
 
 interface Canvas {
   getContext(id: "2d"): { fillStyle: string } | null;
@@ -131,7 +131,7 @@ describe("normalizeColor", () => {
         ] satisfies SvgColor[]) {
           const once = normalizeColor(color);
           expect(normalizeColor(once)).toEqual(once);
-          expect(parseColor(formatColor(once))).toEqual(once);
+          expect(parseColor(stringifyColor(once))).toEqual(once);
         }
       }),
     );
@@ -141,7 +141,9 @@ describe("normalizeColor", () => {
 describe.skipIf(document === undefined)("normalizeColor in a browser", () => {
   test("named colors have the browser's values", () => {
     for (const name of Object.keys(namedColors)) {
-      expect(normalize(name), name).toBe(formatColor(normalizeInBrowser(name)));
+      expect(normalize(name), name).toBe(
+        stringifyColor(normalizeInBrowser(name)),
+      );
     }
   });
 

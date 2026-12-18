@@ -11,7 +11,7 @@ import {
   type SvgInstruction,
   type SvgNode,
   type SvgText,
-  type XmlDeclaration,
+  type SvgXmlDeclaration,
 } from "../src";
 
 // Round-trip guarantee from ARCHITECTURE §5 (A6): for any document from
@@ -141,7 +141,7 @@ const misc: fc.Arbitrary<SvgDocumentChild> = fc.oneof(
     .map((value): SvgText => ({ type: "text", value })),
 );
 
-const declaration: fc.Arbitrary<XmlDeclaration> = fc.record(
+const declaration: fc.Arbitrary<SvgXmlDeclaration> = fc.record(
   {
     version: fc.constantFrom("1.0", "1.1"),
     encoding: fc.constantFrom("UTF-8", "utf-8", "ISO-8859-1"),

@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { formatColor, parseColor, type SvgColor } from "./color";
+import { parseColor, stringifyColor, type SvgColor } from "./color";
 import { namedColors, type SvgColorName } from "./named";
 
 const rgb = (
@@ -170,10 +170,10 @@ describe("parseColor", () => {
   });
 });
 
-describe("formatColor", () => {
+describe("stringifyColor", () => {
   test("writes hex colors lowercase and as short as possible", () => {
     const hex = (red: number, green: number, blue: number, alpha = 1) =>
-      formatColor({ type: "hex", red, green, blue, alpha });
+      stringifyColor({ type: "hex", red, green, blue, alpha });
     expect(hex(255, 0, 0)).toBe("#f00");
     expect(hex(0x12, 0x34, 0x56)).toBe("#123456");
     expect(hex(255, 0, 0, 0x88 / 255)).toBe("#f008");
@@ -183,19 +183,19 @@ describe("formatColor", () => {
   });
 
   test("writes rgb() and hsl() comma-separated", () => {
-    expect(formatColor(rgb(255, 127.5, 0))).toBe("rgb(255, 127.5, 0)");
-    expect(formatColor(rgb(255, 0, 0, 0.5))).toBe("rgba(255, 0, 0, 0.5)");
-    expect(formatColor(hsl(120, 100, 25))).toBe("hsl(120, 100%, 25%)");
-    expect(formatColor(hsl(120, 100, 25, 0.5))).toBe(
+    expect(stringifyColor(rgb(255, 127.5, 0))).toBe("rgb(255, 127.5, 0)");
+    expect(stringifyColor(rgb(255, 0, 0, 0.5))).toBe("rgba(255, 0, 0, 0.5)");
+    expect(stringifyColor(hsl(120, 100, 25))).toBe("hsl(120, 100%, 25%)");
+    expect(stringifyColor(hsl(120, 100, 25, 0.5))).toBe(
       "hsla(120, 100%, 25%, 0.5)",
     );
   });
 
   test("writes named colors and currentColor", () => {
-    expect(formatColor({ type: "named", name: "rebeccapurple" })).toBe(
+    expect(stringifyColor({ type: "named", name: "rebeccapurple" })).toBe(
       "rebeccapurple",
     );
-    expect(formatColor({ type: "currentColor" })).toBe("currentColor");
+    expect(stringifyColor({ type: "currentColor" })).toBe("currentColor");
   });
 
   test("throws for values that would not read back", () => {
@@ -212,14 +212,14 @@ describe("formatColor", () => {
       { type: "named", name: "Red" as SvgColorName },
       { type: "named", name: "constructor" as SvgColorName },
     ] satisfies SvgColor[]) {
-      expect(() => formatColor(color), JSON.stringify(color)).toThrow(
+      expect(() => stringifyColor(color), JSON.stringify(color)).toThrow(
         TypeError,
       );
     }
   });
 });
 
-describe("parseColor and formatColor", () => {
+describe("parseColor and stringifyColor", () => {
   const byte = fc.integer({ min: 0, max: 255 });
   const finite = fc.double({ noNaN: true, noDefaultInfinity: true });
 
@@ -233,7 +233,7 @@ describe("parseColor and formatColor", () => {
           blue,
           alpha: alpha / 255,
         };
-        expect(parseColor(formatColor(color))).toEqual(color);
+        expect(parseColor(stringifyColor(color))).toEqual(color);
       }),
     );
   });
@@ -248,10 +248,10 @@ describe("parseColor and formatColor", () => {
           number,
           number,
         ];
-        expect(parseColor(formatColor(rgb(x, y, z, w)))).toEqual(
+        expect(parseColor(stringifyColor(rgb(x, y, z, w)))).toEqual(
           rgb(x, y, z, w),
         );
-        expect(parseColor(formatColor(hsl(x, y, z, w)))).toEqual(
+        expect(parseColor(stringifyColor(hsl(x, y, z, w)))).toEqual(
           hsl(x, y, z, w),
         );
       }),
@@ -262,7 +262,7 @@ describe("parseColor and formatColor", () => {
     const reformat = (text: string): string => {
       const color = parseColor(text);
       if (color === undefined) throw new Error(`Not a color: ${text}`);
-      return formatColor(color);
+      return stringifyColor(color);
     };
     for (const text of [
       "#FF0000",

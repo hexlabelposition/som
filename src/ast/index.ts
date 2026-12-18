@@ -10,7 +10,7 @@ export type {
   SvgNode,
   SvgParent,
   SvgText,
-  XmlDeclaration,
+  SvgXmlDeclaration,
 } from "./types";
 export { clone } from "./clone";
 export {
