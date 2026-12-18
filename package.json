@@ -61,7 +61,8 @@
     "optimize:compare": "bun run build && bun scripts/optimize/compare.ts",
     "spec:generate": "bun scripts/generate-spec/index.ts",
     "spec:check": "bun scripts/generate-spec/index.ts --check",
-    "check": "bun run lint && bun run format:check && bun run docs:check && bun run typecheck && bun run spec:check && bun run test && bun run build && npm pack --dry-run"
+    "check": "bun run lint && bun run format:check && bun run docs:check && bun run typecheck && bun run spec:check && bun run test && bun run build && npm pack --dry-run",
+    "release": "bumpp --sign --git-check"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
@@ -74,6 +75,7 @@
     "@webref/elements": "2.9.2",
     "@webref/idl": "3.86.0",
     "bootstrap-icons": "1.13.2",
+    "bumpp": "^12.3.0",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-boundaries": "^7.3.0",

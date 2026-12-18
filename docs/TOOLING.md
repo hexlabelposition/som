@@ -15,6 +15,7 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 | Benchmarks                        | `vitest bench` (Tinybench), sequential, one worker, vs svgson and svg-parser                                 |
 | Optimization comparison           | `bun run optimize:compare`: sizes of the optimization passes vs SVGO on the corpus ([OPTIMIZE](OPTIMIZE.md)) |
 | Bundle size                       | `bun run size`: `bun build --minify` and `node:zlib` gzip, one entry per export of `dist/`                   |
+| Release                           | `bun run release`: bumpp sets the version, commits, signs the tag and pushes                                 |
 | Lint                              | ESLint 10 + typescript-eslint, eslint-config-prettier, `eslint.config.ts` via jiti                           |
 | Format                            | Prettier, including a separate Markdown check                                                                |
 | Icon corpus                       | Simple Icons, Bootstrap Icons, Tabler Icons                                                                  |
@@ -32,27 +33,16 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 
 To release, check that CI on `main` is green: a pushed tag publishes, and an npm version cannot be published again.
 
-1. Set the version and commit it as `chore: release X.Y.Z`:
+1. Run `bun run release`, which runs [bumpp](https://github.com/antfu-collective/bumpp) with `--sign`. It asks for the new version, then commits `package.json` as `chore: release vX.Y.Z`, creates the signed tag `vX.Y.Z` and pushes both. It stops if the working tree has other changes. The commit and the tag are signed with your Git signing key, which has to be on your GitHub account: the workflow stops on a tag GitHub does not verify.
 
-   ```sh
-   npm version X.Y.Z --no-git-tag-version
-   ```
-
-2. Create a signed tag, check its signature and push. The signing key has to be on your GitHub account:
-
-   ```sh
-   git tag -s vX.Y.Z -m "vX.Y.Z" && git tag -v vX.Y.Z
-   git push origin main vX.Y.Z
-   ```
-
-3. When the workflow has staged the package, approve it with 2FA, on the Staged Packages tab on npmjs.com or with:
+2. When the workflow has staged the package, approve it with 2FA, on the Staged Packages tab on npmjs.com or with:
 
    ```sh
    npm stage list svg-model
    npm stage approve <stage-id>
    ```
 
-4. Replace the generated release notes: what is new, how it is tested, the sizes of new exports and whether a bundle of `parse` alone changes, ending with the generated **Full Changelog** link:
+3. Replace the generated release notes: what is new, how it is tested, the sizes of new exports and whether a bundle of `parse` alone changes, ending with the generated **Full Changelog** link:
 
    ```sh
    bun run size --compare <previous version>
@@ -66,7 +56,7 @@ To release, check that CI on `main` is green: a pushed tag publishes, and an npm
 - **Units.** 1 kB is 1000 bytes. Sizes are written with one decimal, rounded half up, as `0.55` → `0.6`; sizes of 10 kB and more may be written as whole kB.
 - **Where.** [Bundle sizes](BENCHMARKS.md#bundle-sizes) records the size of every export, and release notes give the sizes of the new exports and whether a bundle of `parse` alone changes. Both come from `bun run size`, not from a one-off build. It builds the package and prints both sizes of every export; `bun run size --compare X.Y.Z` also measures that version from npm and prints the change in gzipped size of each export, `new` for an export it does not have, and whether a bundle of `parse` alone changes.
 
-**Conventions:** Conventional Commits (`feat`, `fix`, `perf`, `docs`, `test`, `build`, `ci`, `chore`); release commits are `chore: release X.Y.Z`. Workflow changes are checked with actionlint.
+**Conventions:** Conventional Commits (`feat`, `fix`, `perf`, `docs`, `test`, `build`, `ci`, `chore`); release commits are `chore: release vX.Y.Z`. Workflow changes are checked with actionlint.
 
 **Testing rules:**
 
