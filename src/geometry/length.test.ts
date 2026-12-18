@@ -251,7 +251,10 @@ describe("against polylines", () => {
         const actual = getPathLength(segments);
         const expected = polylineLength(segments, 20_000);
         // The polyline is a little shorter; the gap shrinks with 1 / count².
-        expect(actual).toBeGreaterThanOrEqual(expected * (1 - 1e-12));
+        // Floating-point error leaves a near-degenerate curve, such as
+        // M0 0Q-0.01 0.04-2.78 11.15, about 1.5e-12 shorter, so the margin
+        // is 1e-10.
+        expect(actual).toBeGreaterThanOrEqual(expected * (1 - 1e-10));
         expect(actual - expected).toBeLessThan(1e-6 * Math.max(1, actual));
       }),
       { numRuns: 200 },

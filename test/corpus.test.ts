@@ -616,9 +616,9 @@ describe("fixtures", () => {
 
 describe("icon sets", () => {
   // One test per set: thousands of separate tests would mostly add noise.
-  // A set takes a few seconds, more when the browser tests run alongside,
-  // so the default timeout of 5 seconds is too short.
-  test.each(iconCorpora)("%s", { timeout: 30_000 }, (corpus) => {
+  // simple-icons, the largest set, takes about 30 seconds on CI runners and
+  // when the browser tests run alongside, so the timeout leaves room to spare.
+  test.each(iconCorpora)("%s", { timeout: 120_000 }, (corpus) => {
     const directory = join(modules, corpus);
     const files = svgFiles(directory);
     expect(files.length).toBeGreaterThan(100);
