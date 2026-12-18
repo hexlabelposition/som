@@ -22,6 +22,7 @@ import {
   normalizeColor,
   normalizePath,
   parse,
+  parseLenient,
   parsePath,
   parseTransform,
   removeComments,
@@ -109,6 +110,8 @@ function check(input: string): string | undefined {
     const reparsed = parse(output);
     expect(reparsed).toEqual(document);
     if (stringify(reparsed) !== output) return "output is not stable";
+    // Well-formed input gives parseLenient() the same tree as parse().
+    expect(parseLenient(input)).toEqual(document);
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }

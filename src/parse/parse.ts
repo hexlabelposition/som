@@ -316,7 +316,7 @@ function readStartTag(
 /**
  * Sets an attribute as an own property, also when it is named `__proto__`.
  */
-function setAttribute(
+export function setAttribute(
   attributes: Record<string, string>,
   name: string,
   value: string,
@@ -386,7 +386,7 @@ function readAttributeValue(scanner: Scanner, entities: Entities): string {
   return value + attributeChunk(input, chunkStart, index, whitespace);
 }
 
-function attributeChunk(
+export function attributeChunk(
   input: string,
   start: number,
   end: number,

@@ -20,7 +20,7 @@ export class Entities extends Map<string, string | null> {
   expandedLength = 0;
 }
 
-const predefined = new Map([
+export const predefined: ReadonlyMap<string, string> = new Map([
   ["lt", "<"],
   ["gt", ">"],
   ["amp", "&"],

@@ -15,7 +15,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A7  | Single entry point `svg-model`; modules are not split into subpath exports such as `/spec` or `/paths` (§4)                                                 | Accepted |
 | A8  | Source organized as folders inside one package, not as workspace packages                                                                                   | Accepted |
 | A9  | v0.1 scope: `parse`, `stringify` + `attributes`                                                                                                             | Accepted |
-| A10 | Parsing is strict: only well-formed XML is accepted                                                                                                         | Accepted |
+| A10 | `parse` is strict: only well-formed XML is accepted; `parseLenient` repairs other input into a tree `parse` reads back (§5)                                 | Accepted |
 | A11 | Parsing never loads external entities and enforces fixed resource limits                                                                                    | Accepted |
 | A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                            | Accepted |
 | A13 | Dependency pinning policy (§8)                                                                                                                              | Accepted |
@@ -35,6 +35,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized (§15)                                    | Accepted |
 | A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes (§7)                          | Accepted |
 | A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit (§16)                          | Accepted |
+| A30 | Lenient parsing is a separate function, `parseLenient`, not an option of `parse`, so a bundle of `parse` alone does not grow (§5, B71)                      | Accepted |
 
 ## 2. Data model
 
@@ -115,6 +116,7 @@ svg-model/
 │   │   └── index.ts
 │   ├── parse/              # parser: string → AST
 │   │   ├── parse.ts        #   parse
+│   │   ├── lenient.ts      #   parseLenient
 │   │   ├── errors.ts       #   SvgParseError, SvgParseErrorCode
 │   │   ├── scanner.ts      #   cursor and low-level reading shared by the files below
 │   │   ├── markup.ts, entities.ts, doctype.ts, declaration.ts, namespaces.ts, limits.ts
@@ -224,7 +226,7 @@ svg-model/
 
 - `svg-model` is the only entry point and exports the whole public API (A7).
 - `package.json` `exports` lists exactly `.` and `./package.json`; tsdown builds one entry (`platform: "neutral"`, `target: "es2022"`, ESM, `.d.ts`).
-- Core exports: `parse`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
+- Core exports: `parse`, `parseLenient`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
 - No options for now (A15, B50). Each function takes only its data. When options are needed, they are added as an optional last argument, which is not a breaking change (§5).
 
 ### Single entry point
@@ -268,6 +270,23 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 - **Resource limits (A11).** External entities are never loaded. Input length (64 Mi chars), nesting depth (1,024), entity expansions (10,000, nested ones included) and expanded text length (1 Mi chars in total) are limited; predefined entities and character references do not count. The limits are fixed for now.
 - **Entities.** Text entities declared in the internal DTD subset are expanded (Adobe Illustrator uses them). Entities containing markup throw `UNSUPPORTED_ENTITY`. The DTD is otherwise not interpreted: no parameter entities, no `<!ATTLIST>` defaults.
 - **Whitespace** is kept as it is in the source, including whitespace-only text between elements.
+
+### Lenient parsing (`parseLenient`)
+
+`parseLenient(input)` reads markup that `parse` rejects, such as SVG written by hand or by tools that do not produce well-formed XML (A30, B71).
+
+- **Guarantee.** The result is always a tree that `stringify` writes and `parse` reads back unchanged, and `parseLenient` reads that output back unchanged too. Well-formed input gives the same tree as `parse`; the corpus test checks this for every file and icon.
+- **A separate function** (A30). Repairing needs code that `parse` does not: as an option of `parse`, it would be in every bundle that parses. `parseLenient` reuses the readers of `parse` for references, the doctype and the XML declaration, and a bundle of `parse` alone is unchanged. `parseLenient` alone is about 16.0 kB minified, 5.8 kB gzipped (§7).
+- **Repairs:**
+  - Prefixes used without a declaration are declared on the root element: `xlink` and `svg` with their namespaces, others with `urn:svg-model:undeclared:prefix`. Of two attributes with the same local name in the same namespace, the first is kept.
+  - A reference to an unknown entity, such as `&nbsp;`, and a `&` that starts no reference are text. A character reference to a character not allowed in XML gives U+FFFD. There is no table of HTML entities: it has over 2,000 names.
+  - Attribute values may be unquoted, up to whitespace or `>`, or left out, as `""`. A quoted value without its closing quote ends at the next `>`. `<` is allowed in values. Of repeated attributes the first is kept, as in HTML. Attribute names and namespace declarations that `parse` rejects are dropped.
+  - Unclosed elements are closed. An end tag closes the innermost open element of its name and the elements inside it; an end tag that matches no open element is skipped. A `<` that starts no markup is text.
+  - Unterminated comments and processing instructions run to the end of the input. `--` in a comment becomes `- -`, and a trailing `-` gets a space. An unterminated CDATA section becomes text, since written back as CDATA a value ending with `]` would read back shorter. Processing instructions with a target that is not a name without a colon, or `xml`, are dropped.
+  - The root is the first element. Text other than whitespace, CDATA and elements outside it are dropped; comments, processing instructions and whitespace are kept. The XML declaration is read after leading whitespace; a malformed or later one is dropped. A doctype is read in any case; a malformed one, or one after the root, is dropped with its entities.
+  - Characters not allowed in XML, lone surrogates included, become U+FFFD before parsing, so offsets in errors still point into the input. In a name, U+FFFD is a valid name character and stays in it.
+- **Not relaxed.** External entities are never loaded and all resource limits apply (A11). Declared entities are expanded as `parse` expands them, so an entity that contains markup or a malformed reference still throws. Input without any element throws `MISSING_ROOT`.
+- **Deferred.** A list of what was repaired, and extracting SVG from an HTML page. Both can be added later without breaking changes.
 
 ### Serialization (`stringify` module)
 

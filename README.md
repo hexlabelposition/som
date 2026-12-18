@@ -13,7 +13,7 @@ Working with SVG in JavaScript usually means combining several packages, one eac
 - **One model.** Parse once, run any number of operations on the same tree, serialize once.
 - **Plain objects.** The tree has no DOM nodes or parent references: edit it with property access, store it as JSON or send it to a worker.
 - **Lossless round trips.** Element order, text, comments, CDATA, processing instructions, the XML declaration, DOCTYPE, namespaces, attribute order, and unknown elements and attributes all survive `parse` → `stringify`. The tree is kept, not the exact source text: quote style, entity spelling and whitespace inside tags are normalized.
-- **Strict, bounded parsing.** Only well-formed XML is accepted, and every error has a stable code and a source position. External entities are never loaded, and input size, nesting depth and entity expansion are limited.
+- **Strict, bounded parsing.** `parse` accepts only well-formed XML, and every error has a stable code and a source position; `parseLenient` repairs other markup on request. External entities are never loaded, and input size, nesting depth and entity expansion are limited.
 - **No implicit interpretation.** Attribute values stay strings until a function explicitly parses them.
 - **Type-safe.** Strict types for the whole tree, and element and attribute names per SVG version, generated from the specifications (`SvgElementName`, `SvgAttributeName`).
 - **Tree-shakeable.** The API is made of independent functions without side effects, so a bundle contains only what you import: using `parse` does not pull in `stringify`.
@@ -22,7 +22,7 @@ Working with SVG in JavaScript usually means combining several packages, one eac
 
 | Area             | What it covers                                                        |
 | ---------------- | --------------------------------------------------------------------- |
-| **parse**        | Parse SVG into an AST                                                 |
+| **parse**        | Parse SVG into an AST, strictly or repairing malformed markup         |
 | **stringify**    | Serialize an AST back to SVG                                          |
 | **ast**          | `clone`, traversal, queries, type guards                              |
 | **attributes**   | Helpers for the `style` and `class` attributes                        |
@@ -77,6 +77,15 @@ const copy = clone(doc);
 ```
 
 Malformed input throws an `SvgParseError` with a stable `code` and the `line`, `column` and `offset` of the problem.
+
+`parseLenient` reads markup that is not well-formed XML, such as unquoted attributes, unclosed elements, `&nbsp;` or `xlink:href` without its namespace declaration. It returns a tree that `stringify` writes as well-formed XML. External entities and resource limits are checked as in `parse`:
+
+```ts
+import { parseLenient, stringify } from "svg-model";
+
+stringify(parseLenient('<svg width=24><use xlink:href="#icon"></svg>'));
+// <svg width="24" xmlns:xlink="http://www.w3.org/1999/xlink"><use xlink:href="#icon"/></svg>
+```
 
 Element and attribute names can be checked against SVG 1.1 and SVG 2, as types and at run time:
 

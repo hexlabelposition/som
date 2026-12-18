@@ -114,10 +114,10 @@ Settle the API before it is frozen.
 - [x] **B57** Namespace export like zod's `z`: `import { s } from "svg-model"` (A19, ARCHITECTURE §4); decide named exports, types and the name, and check tree-shaking first. Deferred: tsdown builds `s` as an object and esbuild keeps a re-exported namespace whole, so `s.parse` bundles the whole library; named exports stay, and README shows `import * as s`
 - [x] **B50** Options, only when really needed (A15): trim whitespace, source positions, custom limits, pretty print. None in v1.0: each is deferred with what would bring it back, and the form of future options is fixed (ARCHITECTURE §5); trimming and pretty printing wait for whitespace rules (§16)
 - [x] **B67** Review the API and the open questions below before the freeze: `formatColor` is renamed `stringifyColor` and `XmlDeclaration` `SvgXmlDeclaration`, for the same names as the other modules; the `walk` callback may be declared to return `void`. The open questions can all be answered in 1.x without breaking changes
+- [x] **B71** Lenient parsing: `parseLenient` repairs markup that `parse` rejects into a tree that `parse` reads back, as a separate function so a bundle of `parse` alone does not grow (A30, ARCHITECTURE §5)
 - [ ] **B68** Release v1.0.0
 
 ## Open questions
 
 - A namespace export `s` may be added in 1.x, when esbuild drops unused members of a re-exported namespace (A19, ARCHITECTURE §4).
-- A lenient `parse` mode may be added later, although strict parsing is currently a guarantee (A10).
 - JSX/React integration may be added later, as `svg-model/react` or a separate package; modules are not split into subpath exports otherwise (A7).
