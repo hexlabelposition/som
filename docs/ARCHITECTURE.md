@@ -240,7 +240,7 @@ Modules are not published as subpath exports such as `svg-model/spec` or `svg-mo
 1. Export names are unique across the library, because the root entry point re-exports every module: `parsePath` and `parseColor`, not two functions named `parse`.
 2. Modules have no side effects at import time and no shared state, so unused code is tree-shaken. Top-level values are built from literals only: `new Map([…])` and `new Set([…])` of literals are fine, but no other calls, such as `[…].map(…)`. Bundlers know the first kind has no side effects and drop it when unused; they cannot tell that of an arbitrary call, so they keep it, and everything it uses, in every bundle, even one that imports only `parse` (checked with Bun 1.4 and rolldown).
 
-The one possible exception is a React integration, an open question for 1.x: adding an entry point or a package is not a breaking change. It would need `react` as a peer dependency, which the main entry point cannot have (A2), so it would be a separate entry point, `svg-model/react`, or a separate package ([Module structure](#module-structure), rule 5). That choice is made if the integration is added.
+The one possible exception is a React integration, an open question: adding an entry point or a package is not a breaking change. It would need `react` as a peer dependency, which the main entry point cannot have (A2), so it would be a separate entry point, `svg-model/react`, or a separate package ([Module structure](#module-structure), rule 5). That choice is made if the integration is added.
 
 ### Namespace export (deferred)
 
@@ -258,7 +258,7 @@ It is deferred because it breaks tree-shaking. A measurement before v1.0 compare
 - **esbuild keeps a re-exported namespace whole.** With `export * as s` written by hand, as zod ships it, Bun, Rolldown, Rollup and webpack drop what is not used, but esbuild still bundles all 30 kB. The build cannot fix this: the application picks the bundler.
 - **`import * as s from "svg-model"` already works.** A namespace that the application imports itself is tree-shaken by all five bundlers, with the same sizes as named imports, and gives the same `s.` completion. README shows it.
 
-So named exports stay the only API. Adding `s` later is a new export, not a breaking change, so it can come in any 1.x release. It is reconsidered when esbuild drops unused members of a re-exported namespace; the JavaScript build would then emit `export * as s` as written, with `tsc` or a hand-written file, not through tsdown.
+So named exports stay the only API. Adding `s` later is a new export, not a breaking change, so it can come in any later release. It is reconsidered when esbuild drops unused members of a re-exported namespace; the JavaScript build would then emit `export * as s` as written, with `tsc` or a hand-written file, not through tsdown.
 
 - Every exported function has an explicit return type and TSDoc comment.
 - Every build is validated with publint and arethetypeswrong (`esm-only` profile, `error` level).
@@ -396,5 +396,5 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4).
 - Parsing JSX/TSX.
 - Sanitizing SVG. Parsed documents keep scripts, event handlers and external references and must not be injected into a page as is.
 - Interpreting the DTD beyond text entities, or resolving namespace URIs.
-- Full SVGO-level optimization in early versions.
-- Complete coverage of the SVG specification before v1.0.
+- Every optimization SVGO has: passes are added one at a time, each safe on its own ([OPTIMIZE](OPTIMIZE.md)).
+- Complete coverage of the SVG specification: modules cover attribute values one kind at a time ([MODULES](MODULES.md)).
